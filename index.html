@@ -101,6 +101,9 @@ main{justify-content:flex-start;padding:64px 0 96px;gap:8px}
 aside .ic{width:40px;height:40px}aside .grip{width:26px}
 #menu{top:calc(10px + env(safe-area-inset-top,0px))}#plus{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 }
+#cover.peek{background:transparent;justify-content:flex-end;padding:0 8px 10px}
+.pause{padding:5px 14px;border-radius:99px;font-size:13px;color:#fff;background:#0007;backdrop-filter:blur(4px);animation:dim .6s 2.5s forwards}
+@keyframes dim{to{opacity:.45}}
 </style></head><body>
 <button id="menu" data-a="menu" aria-label="Show or hide playlists">☰</button>
 <main>
@@ -124,10 +127,10 @@ aside .ic{width:40px;height:40px}aside .grip{width:26px}
 <input id="logofile" type="file" accept="image/*" hidden><div id="browse"></div>
 <div class="row foot"><span class="mu grow cut" id="dest"></span><button id="go" data-a="go">Add links</button></div>
 </dialog>
-<dialog id="set"><div class="row"><b class="grow">Settings <span class="mu">version 8</span></b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
+<dialog id="set"><div class="row"><b class="grow">Settings <span class="mu">version 11</span></b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
 <p class="row"><input id="key" type="password" class="grow" placeholder="YouTube API key"><button data-a="key">Save key</button></p>
 <h3>Sync phone and PC</h3><p><input id="repo" class="wide" placeholder="username/private-repo-name" aria-label="Private repository"></p>
-<p class="row"><input id="tok" type="password" class="grow" placeholder="GitHub token (your password)" aria-label="GitHub token"><button data-a="connect">Log in</button><button data-a="logout">Log out</button></p><p class="mu" id="syncmsg">Not logged in.</p>
+<p class="row"><input id="tok" type="password" class="grow" placeholder="GitHub token (your password)" aria-label="GitHub token"><button data-a="connect">Log in</button><button data-a="logout">Log out</button></p><p class="mu" id="syncmsg">Not logged in.</p><p><label><input type="checkbox" id="toasts"> Show sync messages on screen</label></p>
 <div class="row"><button data-a="theme">Light / dark</button><button data-a="export">Download backup</button><label>Restore <input id="file" type="file" accept=".json"></label></div></dialog>
 <dialog id="pop"><form method="dialog"><div id="tick" aria-hidden="true">✓</div><p id="msg"></p><input id="ans" autocomplete="off" aria-labelledby="msg"><div class="row"><button type="button" id="no">Cancel</button><button class="yes" value="ok">OK</button></div></form></dialog>
 <div id="toast" hidden><span></span> <button data-a="undo">Undo</button></div>
@@ -188,8 +191,10 @@ function labels(){$("#cc").textContent="Captions: "+(db.cc?"on":"off");$("#cc").
 window.onYouTubeIframeAPIReady=()=>{api=true;const v=item();if(v&&!P)load(v,false)};
 const state=()=>ready?P.getPlayerState():-1;
 const loaded=()=>ready&&P.getVideoData?.().video_id;
-function cover(h){$("#cover").innerHTML=h||"";$("#cover").hidden=!h}
+function cover(h){$("#cover").classList.remove("peek");$("#cover").innerHTML=h||"";$("#cover").hidden=!h}
+let want=false;
 function load(v,auto){
+  want=auto;
   if(!api||(P&&!ready))return cover("Loading. Press Play in a moment.");
   const start=v.dur&&v.pos>v.dur-5?0:Math.floor(v.pos||0);cover("");
   if(P)return P[auto?"loadVideoById":"cueVideoById"]({videoId:v.id,startSeconds:start});
@@ -197,12 +202,12 @@ function load(v,auto){
   f.setAttribute("sandbox","allow-scripts allow-same-origin allow-presentation");f.allow="autoplay; encrypted-media; fullscreen";f.allowFullscreen=true;
   f.src=`https://www.youtube.com/embed/${v.id}?enablejsapi=1&controls=${+yc}&cc_load_policy=${+!!db.cc}&disablekb=1&rel=0&playsinline=1&iv_load_policy=3&start=${start}&autoplay=${+auto}`;
   $("#frame").replaceWith(f);
-  P=new YT.Player("yt",{events:{onReady:()=>{ready=true;P.setPlaybackRate(db.rate||1);const w=item();if(w&&w.id!==v.id)load(w,true)},
+  P=new YT.Player("yt",{events:{onReady:()=>{ready=true;P.setPlaybackRate(db.rate||1);const w=item();if(w&&(w.id!==v.id||Math.abs((w.pos||0)-start)>3))load(w,want)},
     onStateChange:e=>{if(e.data===1){cover("");P.setPlaybackRate(db.rate||1)}if(e.data===0&&loaded()===cur?.vid)finish()},
     onError:()=>cover(`<div>This video can’t play here.</div><a href="https://youtu.be/${esc(cur?.vid)}" target="_blank" rel="noopener">Open on YouTube</a>`)}});
 }
-function remember(){const v=item();if(!v||loaded()!==v.id||![1,2].includes(state()))return;v.pos=P.getCurrentTime();v.dur=P.getDuration();save()}
-function play(p,vid,auto=true){remember();cur=db.now={pl:p,vid,s:view==="watched"?"all":view,c:ch};save();load(item(),auto);render()}
+function remember(){const v=item();if(!v||loaded()!==v.id||![1,2].includes(state()))return;const t=P.getCurrentTime();if(Math.abs(t-(v.pos||0))<1)return;v.pos=t;v.dur=P.getDuration();v.seen=db.nowAt=Date.now();save()}
+function play(p,vid,auto=true){remember();db.nowAt=Date.now();cur=db.now={pl:p,vid,s:view==="watched"?"all":view,c:ch};save();load(item(),auto);render()}
 function nextOf(){const l=queueOf(cur?.s||view,cur?cur.c:ch),i=l.findIndex(x=>x.p.id===cur?.pl&&x.v.id===cur.vid);return[...l.slice(i+1),...l.slice(0,Math.max(i,0))][0]}
 function watched(p,v){p.queue.splice(p.queue.indexOf(v),1);v.pos=0;v.at=Date.now();p.archive.unshift(v)}
 function stop(){if(ready)P.stopVideo();cur=db.now=null;cover("<div>Choose a video from ☰, or add one with +.</div>")}
@@ -213,7 +218,7 @@ function finish(){
 }
 function toggle(){
   if(!cur){const n=queueOf(view,ch)[0];return n?play(n.p.id,n.v.id):open_(true)}
-  if(state()===1||state()===3){P.pauseVideo();remember();cover(`<div>Break at ${fmt(item()?.pos)}</div><div class="mu">Tap to resume</div>`)}
+  if(state()===1||state()===3){P.pauseVideo();remember();cover(`<div class="pause">Break at ${fmt(item()?.pos)}, tap to resume</div>`);$("#cover").classList.add("peek")}
   else if(loaded()===cur.vid){cover("");P.playVideo()}
   else load(item(),true);
 }
@@ -319,11 +324,23 @@ function browse(){const t=br.tab;
   `<p class="row"><input id="find" class="grow" type="search" placeholder="${t==="lists"?"Search playlists":t==="list"?"Search in this playlist":"Search this channel"}" value="${esc(br.q)}">${t==="videos"?`<button data-a="search">Search</button>`:""}</p><div id="results"></div>`;
   results()}
 const shown=()=>(br.tab==="list"?br.inside:br.found||br.items).filter(v=>br.tab==="videos"&&br.found?true:match(v.title));
+/* length and upload age for the videos listed in the Add window */
+const INFO=new Map(),rtf=new Intl.RelativeTimeFormat("en",{numeric:"auto"});
+const age=iso=>{const d=(Date.now()-new Date(iso))/864e5,[n,u]=d>=365?[d/365,"year"]:d>=30?[d/30,"month"]:[d,"day"];return rtf.format(-Math.floor(n),u)};
+const span=t=>{const[,d,h,m,sec]=/P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?/.exec(t)||[],H=(+d||0)*24+(+h||0);return(H?H+"h ":"")+(H||m?(+m||0)+"m ":"")+(+sec||0)+"s"};
+async function details(){
+  const mine=br,ids=shown().map(v=>v.id).filter(id=>!INFO.has(id));if(!ids.length)return;
+  ids.forEach(id=>INFO.set(id,""));
+  try{for(let i=0;i<ids.length;i+=50){const j=await yt("videos",{part:"snippet,contentDetails",id:ids.slice(i,i+50).join()});
+    for(const x of j.items)INFO.set(x.id,(x.snippet.liveBroadcastContent==="none"?span(x.contentDetails.duration):"Live or upcoming")+", "+age(x.snippet.publishedAt));
+    if(br===mine&&br.tab!=="lists")results()}
+  }catch(e){ids.forEach(id=>{if(!INFO.get(id))INFO.delete(id)})}
+}
 function results(){
   if(br.tab==="lists")$("#results").innerHTML=br.lists.filter(l=>match(l.title)).map(l=>`<div class="item"><img src="${esc(l.img)}" alt="" loading="lazy"><span class="grow">${esc(l.title)}<br><span class="mu">${l.count??"?"} videos</span></span><button class="sm" data-a="openlist" data-id="${esc(l.id)}">Open</button><button class="sm" data-a="import" data-id="${esc(l.id)}">Add all</button></div>`).join("")||`<p class="mu">No playlists found.</p>`;
-  else $("#results").innerHTML=(shown().map(v=>`<label class="item"><input type="checkbox" value="${esc(v.id)}" ${br.sel.has(v.id)?"checked":""}><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span>${esc(v.title)}</span></label>`).join("")||`<p class="mu">No videos found.</p>`)+
+  else $("#results").innerHTML=(shown().map(v=>`<label class="item"><input type="checkbox" value="${esc(v.id)}" ${br.sel.has(v.id)?"checked":""}><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span>${esc(v.title)}<br><span class="mu">${INFO.get(v.id)||""}</span></span></label>`).join("")||`<p class="mu">No videos found.</p>`)+
     (br.tab==="videos"&&br.next&&!br.found&&!br.q?`<button data-a="more">Show more</button>`:"");
-  dest()}
+  dest();if(br.tab!=="lists")details()}
 async function search(){const q=br.q.trim();if(!q){br.found=null;return results()}
   $("#results").textContent="Searching…";const j=await yt("search",{part:"snippet",channelId:br.cid,q,type:"video",maxResults:50});
   br.found=j.items.map(i=>({id:i.id.videoId,title:dec(i.snippet.title),channel:dec(i.snippet.channelTitle)}));results()}
@@ -342,7 +359,7 @@ $("#logofile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{con
   k.getContext("2d").drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,96,96);(db.logos||={})[logoFor]=k.toDataURL("image/png");save();render()}catch(x){say("That image could not be opened.")}e.target.value=""};
 $("#side").addEventListener("toggle",e=>{const d=e.target;if(!d.dataset.k)return;const o=new Set(db.open||["all"]);d.open?o.add(d.dataset.k):o.delete(d.dataset.k);db.open=[...o];save()},true);
 /* sync: one JSON file in a private GitHub repository */
-const SK="focus-sync",LOCAL=["sw","open","compact","theme","hide","rate"];
+const SK="focus-sync",LOCAL=["sw","open","compact","theme","hide","rate","syncToast"];
 let cfg=null,busy=false;try{cfg=JSON.parse(read(SK))}catch(e){}
 const shared=d=>JSON.stringify(d,(k,v)=>LOCAL.includes(k)?undefined:v);
 const hash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h+":"+t.length};
@@ -351,42 +368,64 @@ const unb64=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,"")
 const note=m=>$("#syncmsg").textContent=m;
 const gh=(o)=>fetch(`https://api.github.com/repos/${cfg.repo}/contents/focus.json`,{cache:"no-store",...o,headers:{Authorization:"Bearer "+cfg.tok,Accept:"application/vnd.github+json"}});
 const keep=()=>write(SK,JSON.stringify(cfg));
+const BK=SK+"-base",eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const three=(b,l,r,both)=>eq(l,b)?r:eq(r,b)?l:both;
+const sets=(b=[],l=[],r=[])=>[...new Set(eq(l,b)?[...r,...l]:[...l,...r])].filter(x=>!b.includes(x)||l.includes(x)&&r.includes(x));
+const flat=d=>new Map((d?.playlists||[]).flatMap(p=>["queue","archive"].flatMap(w=>p[w].map(v=>[p.id+"|"+v.id,{p:p.id,w,v}]))));
+const stamp=x=>Math.max(x.v.seen||0,x.v.at||0);
+/* three-way merge: base is what both devices last agreed on, so adds and deletes from either side survive */
+function merge(b,l,r){
+  if(!b&&!flat(l).size)b=l;
+  const out={};
+  for(const k of new Set([...Object.keys(l),...Object.keys(r)]))out[k]=LOCAL.includes(k)?l[k]:three(b?.[k],l[k],r[k],r[k]??l[k]);
+  out.channels=sets(b?.channels,l.channels,r.channels);out.cats=sets(b?.cats,l.cats,r.cats);
+  const newer=(r.nowAt||0)>(l.nowAt||0)?r:l;out.now=newer.now;out.nowAt=newer.nowAt;
+  const meta=d=>new Map((d?.playlists||[]).map(p=>[p.id,{name:p.name,cat:p.cat}])),B=meta(b),L=meta(l),R=meta(r),lists=new Map();
+  for(const id of sets([...B.keys()],[...L.keys()],[...R.keys()]))lists.set(id,{id,...three(B.get(id),L.get(id),R.get(id),L.get(id))||L.get(id)||R.get(id),queue:[],archive:[]});
+  const vb=flat(b),vl=flat(l),vr=flat(r),keys=eq(l.playlists,b?.playlists)?[...vr.keys(),...vl.keys()]:[...vl.keys(),...vr.keys()];
+  for(const k of new Set(keys)){const x=vl.get(k),y=vr.get(k);
+    const pick=three(vb.get(k),x,y,!x?y:!y?x:stamp(y)>stamp(x)?y:x);if(!pick)continue;
+    if(!lists.has(pick.p))lists.set(pick.p,{id:pick.p,...(L.get(pick.p)||R.get(pick.p)),queue:[],archive:[]});
+    lists.get(pick.p)[pick.w].push(pick.v)}
+  out.playlists=[...lists.values()];return clean(JSON.parse(JSON.stringify(out)));
+}
+const agree=text=>{cfg.hash=hash(text);write(BK,text);keep()};
+let last=0;
 async function sync(){
-  if(!cfg||busy||$("#pop").open)return;busy=true;
+  if(!cfg||busy)return;busy=true;last=Date.now();
   try{remember();
     const r=await gh();if(!r.ok&&r.status!==404)throw Error(r.status===401?"Wrong or expired token.":"GitHub error "+r.status);
-    const file=r.ok?await r.json():null;let sha=file?.sha;
+    const file=r.ok?await r.json():null,sha=file?.sha;
     if(file&&sha!==cfg.sha){
       if(!file.content)throw Error("The synced file is too large.");
-      const remote=clean(JSON.parse(unb64(file.content)));
-      if(hash(shared(remote))!==hash(shared(db))){
-        const first=!cfg.sha,dirty=hash(shared(db))!==cfg.hash;let take=true;
-        if(state()===1)return note("Will update when the video is paused.");
-        if(first){if(!await sure("Replace this device's library with your synced one?")){cfg=null;write(SK,"null");return note("Not logged in.")}}
-        else if(dirty)take=!!await sure("Both devices changed. OK: use the other device's library. Cancel: keep this one.");
-        if(take){write(KEY+"-before-sync",JSON.stringify(db));for(const k of LOCAL)if(db[k]!==undefined)remote[k]=db[k];
-          db=remote;cur=db.now||null;snap=null;write(KEY,JSON.stringify(db));render();const v=item();if(v&&ready)load(v,false)}
-        else cfg.hash="";
+      const remote=clean(JSON.parse(unb64(file.content)));let base=null;try{base=JSON.parse(read(BK))}catch(e){}
+      if(!base&&hash(shared(db))===cfg.hash)base=JSON.parse(shared(db));
+      const merged=merge(base,db,remote);
+      if(shared(merged)!==shared(db)){
+        const old=item(),id=cur?.vid,pos=old?.pos||0;
+        write(KEY+"-before-sync",JSON.stringify(db));db=merged;snap=null;write(KEY,JSON.stringify(db));
+        const playing=state()===1||state()===3;if(!playing)cur=db.now||null;
+        render();const v=item();if(!playing&&v&&(v.id!==id||Math.abs((v.pos||0)-pos)>2))load(v,false);
+        if(db.syncToast)toast("Updated from your other device");
       }
-      if(hash(shared(remote))===hash(shared(db)))cfg.hash=hash(shared(db));
-      cfg.sha=sha;keep();
+      cfg.sha=sha;agree(shared(remote));
     }
     const text=shared(db);
     if(!file||hash(text)!==cfg.hash){
       const w=await gh({method:"PUT",body:JSON.stringify({message:"sync",content:b64(text),...(sha&&{sha})})});
-      if(w.status===409||w.status===422)return note("The other device just saved. Checking again soon.");
+      if(w.status===409||w.status===422)return;
       if(!w.ok)throw Error(w.status===404||w.status===403?"Check the repository name and the token's write permission.":"GitHub error "+w.status);
-      cfg.sha=(await w.json()).content.sha;cfg.hash=hash(text);keep();
+      cfg.sha=(await w.json()).content.sha;agree(text);
     }
     note("Synced at "+new Date().toLocaleTimeString());
-  }catch(e){note("Not synced: "+e.message)}finally{busy=false}
+  }catch(e){note("Not synced: "+e.message);if(db.syncToast)toast("Not synced: "+e.message)}finally{busy=false}
 }
 const acts={
   skip:el=>{if(ready&&item())P.seekTo(Math.max(0,P.getCurrentTime()+ +el.dataset.d),true)},
   screen:()=>{full();screen.orientation?.lock?.("landscape")?.catch(()=>{})},
   connect:async()=>{const repo=$("#repo").value.trim(),tok=$("#tok").value.trim();if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!tok)return say("Enter username/repository and the token.");
     cfg={repo,tok};keep();$("#tok").value="";$("#set").close();await sync();say($("#syncmsg").textContent)},
-  logout:()=>{cfg=null;write(SK,"null");note("Not logged in.")},
+  logout:()=>{cfg=null;write(SK,"null");write(SK+"-base","null");note("Not logged in.")},
   compact:()=>{db.compact=!db.compact;save();render()},
   order:el=>{const c=el.closest("[data-c]").dataset.c,id=el.dataset.id,d=+el.dataset.d;
     const list=id?db.playlists.filter(p=>p.cat===c&&p.name!=="General"):cats(),i=id?list.findIndex(p=>p.id===id):list.indexOf(c),j=i+d;
@@ -469,8 +508,10 @@ rz.onpointermove=e=>{if(rz.hasPointerCapture(e.pointerId))setW(e.clientX)};
 rz.onlostpointercapture=()=>{document.body.classList.remove("sizing");save()};
 rz.ondblclick=()=>{setW(360);save()};
 rz.onkeydown=e=>{const d={ArrowLeft:-20,ArrowRight:20}[e.key];if(d){e.preventDefault();e.stopPropagation();setW((db.sw||360)+d);save()}};
-$("#repo").value=cfg?.repo||"";setInterval(()=>{if(!document.hidden)sync()},20000);
-document.addEventListener("visibilitychange",sync);setTimeout(sync,1500);
+$("#repo").value=cfg?.repo||"";setInterval(()=>{if(document.hidden||!cfg)return;const dirty=hash(shared(db))!==cfg.hash;
+  if(Date.now()-last>(dirty&&state()!==1?4000:14000))sync()},2000);
+$("#toasts").checked=!!db.syncToast;$("#toasts").onchange=e=>{db.syncToast=e.target.checked;save()};
+document.addEventListener("visibilitychange",sync);sync();
 let sx=null,sy;
 addEventListener("touchstart",e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});
 addEventListener("touchend",e=>{const t=e.changedTouches[0],dx=t.clientX-sx;if(Math.abs(dx)<60||Math.abs(t.clientY-sy)>50||e.target.id==="seek")return;if(dx>0&&sx<60)open_(true);else if(dx<0&&e.target.closest("#side"))open_(false)},{passive:true});
