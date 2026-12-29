@@ -127,7 +127,7 @@ aside .ic{width:40px;height:40px}aside .grip{width:26px}
 <input id="logofile" type="file" accept="image/*" hidden><div id="browse"></div>
 <div class="row foot"><span class="mu grow cut" id="dest"></span><button id="go" data-a="go">Add links</button></div>
 </dialog>
-<dialog id="set"><div class="row"><b class="grow">Settings <span class="mu">version 12</span></b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
+<dialog id="set"><div class="row"><b class="grow">Settings <span class="mu">version 14</span></b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
 <p class="row"><input id="key" type="password" class="grow" placeholder="YouTube API key"><button data-a="key">Save key</button></p>
 <h3>Sync phone and PC</h3><p><input id="repo" class="wide" placeholder="username/private-repo-name" aria-label="Private repository"></p>
 <p class="row"><input id="tok" type="password" class="grow" placeholder="GitHub token (your password)" aria-label="GitHub token"><button data-a="connect">Log in</button><button data-a="logout">Log out</button></p><p class="mu" id="syncmsg">Not logged in.</p><p><label><input type="checkbox" id="toasts"> Show sync messages on screen</label></p>
@@ -319,11 +319,11 @@ let br;
 const dec=t=>new DOMParser().parseFromString(t,"text/html").documentElement.textContent;
 const match=t=>t.toLowerCase().includes(br.q.trim().toLowerCase());
 function browse(){const t=br.tab;
-  $("#browse").innerHTML=`<p class="row"><b class="grow cut">@${esc(br.h)}</b><button class="chip ${t==="videos"?"on":""}" data-a="videos">Videos</button><button class="chip ${t!=="videos"?"on":""}" data-a="lists">Playlists</button></p>`+
+  $("#browse").innerHTML=`<p class="row"><b class="grow cut">@${esc(br.h)}</b><button class="chip ${t==="videos"?"on":""}" data-a="videos">Videos</button><button class="chip ${t==="lists"||t==="list"?"on":""}" data-a="lists">Playlists</button><button class="chip ${t==="shorts"?"on":""}" data-a="shorts">Shorts</button></p>`+
   (t==="list"?`<p class="row"><button class="sm" data-a="lists">← Back</button><b class="grow cut">${esc(br.name)}</b><span class="mu">${br.inside.length} videos</span><button class="sm" data-a="all">Tick all</button></p>`:"")+
-  `<p class="row"><input id="find" class="grow" type="search" placeholder="${t==="lists"?"Search playlists":t==="list"?"Search in this playlist":"Search this channel"}" value="${esc(br.q)}">${t==="videos"?`<button data-a="search">Search</button>`:""}</p><div id="results"></div>`;
+  `<p class="row"><input id="find" class="grow" type="search" placeholder="${t==="lists"?"Search playlists":t==="list"?"Search in this playlist":t==="shorts"?"Search these Shorts":"Search this channel"}" value="${esc(br.q)}">${t==="videos"?`<button data-a="search">Search</button>`:""}</p><div id="results"></div>`;
   results()}
-const shown=()=>(br.tab==="list"?br.inside:br.found||br.items).filter(v=>br.tab==="videos"&&br.found?true:match(v.title));
+const shown=()=>(br.tab==="list"?br.inside:br.tab==="shorts"?br.shorts.items:br.found||br.items).filter(v=>br.tab==="videos"&&br.found?true:match(v.title));
 /* length and upload age for the videos listed in the Add window */
 const INFO=new Map(),rtf=new Intl.RelativeTimeFormat("en",{numeric:"auto"});
 const age=iso=>{const d=(Date.now()-new Date(iso))/864e5,[n,u]=d>=365?[d/365,"year"]:d>=30?[d/30,"month"]:[d,"day"];return rtf.format(-Math.floor(n),u)};
@@ -339,18 +339,22 @@ async function details(){
 function results(){
   if(br.tab==="lists")$("#results").innerHTML=br.lists.filter(l=>match(l.title)).map(l=>`<div class="item"><img src="${esc(l.img)}" alt="" loading="lazy"><span class="grow">${esc(l.title)}<br><span class="mu">${l.count??"?"} videos</span></span><button class="sm" data-a="openlist" data-id="${esc(l.id)}">Open</button><button class="sm" data-a="import" data-id="${esc(l.id)}">Add all</button></div>`).join("")||`<p class="mu">No playlists found.</p>`;
   else $("#results").innerHTML=(shown().map(v=>`<label class="item"><input type="checkbox" value="${esc(v.id)}" ${br.sel.has(v.id)?"checked":""}><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span>${esc(v.title)}<br><span class="mu">${INFO.get(v.id)||""}</span></span></label>`).join("")||`<p class="mu">No videos found.</p>`)+
-    (br.tab==="videos"&&br.next&&!br.found&&!br.q?`<button data-a="more">Show more</button>`:"");
+    ((br.tab==="videos"&&br.next&&!br.found||br.tab==="shorts"&&br.shorts.next)&&!br.q?`<button data-a="more">Show more</button>`:"");
   dest();if(br.tab!=="lists")details()}
 async function search(){const q=br.q.trim();if(!q){br.found=null;return results()}
   $("#results").textContent="Searching…";const j=await yt("search",{part:"snippet",channelId:br.cid,q,type:"video",maxResults:50});
-  br.found=j.items.map(i=>({id:i.id.videoId,title:dec(i.snippet.title),channel:dec(i.snippet.channelTitle)}));results()}
+  br.found=j.items.map(i=>({id:i.id.videoId,title:dec(i.snippet.title),channel:dec(i.snippet.channelTitle)}));
+  if(br.found.length){const d=await yt("videos",{part:"contentDetails",id:br.found.map(v=>v.id).join()}),
+    secs=t=>{const[,dd,h,m,x]=/P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?/.exec(t)||[];return(+dd||0)*86400+(+h||0)*3600+(+m||0)*60+(+x||0)},
+    long=new Set(d.items.filter(x=>secs(x.contentDetails.duration)>180).map(x=>x.id));br.found=br.found.filter(v=>long.has(v.id))}
+  results()}
 $("#browse").addEventListener("input",e=>{if(e.target.id!=="find")return;br.q=e.target.value;if(br.tab==="videos")br.found=null;results()});
 $("#browse").addEventListener("keydown",e=>{if(e.target.id==="find"&&e.key==="Enter"&&br.tab==="videos")search().catch(x=>say(x.message))});
 $("#browse").addEventListener("change",e=>{const c=e.target;if(c.type!=="checkbox")return;
   c.checked?br.sel.set(c.value,shown().find(v=>v.id===c.value)):br.sel.delete(c.value)});
 async function channel(h){br=null;$("#browse").textContent="Loading…";
   const j=await yt("channels",{part:"contentDetails",forHandle:"@"+h});if(!j.items?.length)throw Error("Channel not found.");
-  const up=j.items[0].contentDetails.relatedPlaylists.uploads,first=await page(up);
+  const up="UULF"+j.items[0].id.slice(2),first=await page(up).catch(e=>{if(!/playlistNotFound/.test(e.message))throw e;return{items:[]}});
   br={h,cid:j.items[0].id,up,tab:"videos",q:"",found:null,sel:new Map(),...first};browse()}
 
 async function logos(){if(!read(APIKEY))return;for(const c of[...db.channels]){if(db.logos?.[c])continue;
@@ -463,7 +467,9 @@ const acts={
   filters:()=>{filters=!filters;render()},chip:el=>{ch=el.dataset.id;render()},
   settings:()=>$("#set").showModal(),closeset:()=>$("#set").close(),
   chan:el=>channel(el.dataset.id),
-  more:async()=>{const r=await page(br.up,br.next);br.items.push(...r.items);br.next=r.next;results()},
+  more:async()=>{const short=br.tab==="shorts",o=short?br.shorts:br,r=await page(short?"UUSH"+br.cid.slice(2):br.up,o.next);o.items.push(...r.items);o.next=r.next;results()},
+  shorts:async()=>{const mine=br;if(!mine.shorts)mine.shorts=await page("UUSH"+mine.cid.slice(2)).catch(e=>{if(!/playlistNotFound/.test(e.message))throw e;return{items:[]}});
+    if(br!==mine)return;br.tab="shorts";br.q="";browse()},
   videos:()=>{br.tab="videos";br.q="";br.found=null;browse()},
   search,
   lists:async()=>{if(!br.lists){let a=[],t;do{const j=await yt("playlists",{part:"snippet,contentDetails",channelId:br.cid,maxResults:50,...(t&&{pageToken:t})});a.push(...j.items);t=j.nextPageToken}while(t);
