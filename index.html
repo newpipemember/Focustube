@@ -70,15 +70,22 @@ aside .item,aside .tg>summary{user-select:none;-webkit-user-select:none;-webkit-
 .ones{border:0;background:none;color:var(--m);margin:4px 0}#browse .item{align-items:center}#browse .item .grow,#browse .item span{flex:1;min-width:0}
 .ebar{position:sticky;top:-12px;z-index:3;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--l)}.ebar button:disabled{opacity:.5}
 aside input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;accent-color:var(--a)}
+#home{display:none;width:min(100%,520px);text-align:center}body.home #home{display:block}body.home #stage,body.home #bar,body.home #homeb{display:none}
+#home h1{font-size:24px;font-weight:400;margin:0 0 20px}#home .hv{display:block;width:100%;text-align:left;margin-bottom:8px;border-radius:12px;padding:12px 16px}
+#homeb{position:fixed;top:12px;right:12px}.pg{display:block;height:3px;background:var(--l);margin-top:5px;border-radius:2px}.pg i{display:block;height:100%;background:var(--a);border-radius:2px}
+#note{margin-top:8px;background:var(--s);color:var(--t);border:1px solid var(--l);border-radius:10px;padding:8px;font:inherit}
+.grip{flex:none;width:28px;align-self:stretch;display:grid;place-items:center;color:var(--m);cursor:grab;touch-action:none}
 </style></head><body>
 <button id="menu" data-a="menu" aria-label="Show or hide playlists">☰</button>
+<button id="homeb" data-a="home">Home</button>
 <main>
+<div id="home"></div>
 <div id="stage"><div id="frame"></div><div id="shield"></div><div id="cover"></div></div>
 <div id="bar"><div id="title"></div>
 <input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
 <div class="row ctl"><button class="ic" id="pp" data-a="toggle" aria-label="Play"></button><span class="mu grow" id="time"></span>
 <select id="rate" class="pill" aria-label="Speed" title="Speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select><button class="ic" id="done" data-a="done" aria-label="Completed" title="Completed"><span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button><button class="ic" data-a="next" aria-label="Next video" title="Next video"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 18l8.5-6L6 6zm10-12v12h2V6z"/></svg></button><button class="ic" data-a="opts" aria-label="More options" title="More options"><b>⋯</b></button></div>
-<div class="row" id="opt" hidden><button class="pill" data-a="cc" id="cc">Captions: off</button><button class="pill" data-a="yc" id="yc">Quality (YouTube controls)</button></div></div>
+<div class="row" id="opt" hidden><button class="pill" data-a="cc" id="cc">Captions: off</button><button class="pill" data-a="yc" id="yc">Quality (YouTube controls)</button><textarea id="note" rows="3" placeholder="Notes for this video" aria-label="Notes for this video"></textarea></div></div>
 </main>
 <aside id="side"></aside>
 <button id="plus" data-a="add" aria-label="Add videos">+</button>
@@ -130,12 +137,16 @@ const pl=id=>db.playlists.find(p=>p.id===id);
 const box=id=>{let p=pl(id);if(!p&&id==="inbox")db.playlists.push(p={id,cat:"",name:"General",queue:[],archive:[]});return p};
 const cats=()=>[...new Set([...db.cats,...db.playlists.map(p=>p.cat)].filter(Boolean))];
 const item=()=>{const p=cur&&pl(cur.pl);return p&&[...p.queue,...p.archive].find(v=>v.id===cur.vid)};
+let home=true;
+const inFocus=k=>(db.focus||[]).includes(k);
+const addFocus=keys=>{db.focus=[...new Set([...(db.focus||[]),...keys])];save()};
+const bar=v=>v.dur&&v.pos?`<span class="pg"><i style="width:${Math.min(100,v.pos/v.dur*100)}%"></i></span>`:"";
 /* videos waiting in a scope: one topic or all, optionally one channel */
 /* playlists first by default; dragging saves a different order in db.order */
 function arrange(items){const rank=new Map((db.order||[]).map((k,i)=>[k,i])),r=k=>rank.get(k)??1e9,units=new Map();
   for(const x of items){const key=x.v.list?"list:"+x.v.list:"v:"+x.v.id;(units.get(key)||units.set(key,{key,name:x.v.list,items:[]}).get(key)).items.push(x)}
   return[...units.values()].sort((a,b)=>r(a.key)-r(b.key)||!a.name-!b.name).map(u=>(u.items.sort((a,b)=>r("v:"+a.v.id)-r("v:"+b.v.id)),u))}
-const queueOf=s=>arrange(db.playlists.flatMap(p=>p.queue.map(v=>({p,v}))).filter(({p,v})=>s==="all"||s==="watched"||p.id===s||s==="cat:"+p.cat||s==="ch:"+v.channel||s==="list:"+v.list)).flatMap(u=>u.items);
+const queueOf=s=>arrange(db.playlists.flatMap(p=>p.queue.map(v=>({p,v}))).filter(({p,v})=>s==="all"||s==="watched"||p.id===s||s==="cat:"+p.cat||s==="ch:"+v.channel||s==="list:"+v.list||s==="focus"&&inFocus(p.id+"|"+v.id))).flatMap(u=>u.items);
 function toast(m,undo){const t=$("#toast");t.firstChild.textContent=m;t.lastElementChild.hidden=!undo;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,7000)}
 function change(m,fn){snap=JSON.stringify(db);fn();save();render();toast(m,true)}
 
@@ -167,13 +178,13 @@ function load(v,auto){
     onError:()=>cover(`<div>This video can’t play here.</div><a href="https://youtu.be/${esc(cur?.vid)}" target="_blank" rel="noopener">Open on YouTube</a>`)}});
 }
 function remember(){const v=item();if(!v||loaded()!==v.id||![1,2].includes(state()))return;v.pos=P.getCurrentTime();v.dur=P.getDuration();save()}
-function play(p,vid,auto=true){remember();cur=db.now={pl:p,vid,s:view==="watched"?"all":view,c:ch};save();load(item(),auto);render()}
+function play(p,vid,auto=true){remember();home=false;cur=db.now={pl:p,vid,s:view==="watched"?"all":view,c:ch};save();load(item(),auto);render()}
 function nextOf(){const l=queueOf(cur?.s||view,cur?cur.c:ch),i=l.findIndex(x=>x.p.id===cur?.pl&&x.v.id===cur.vid);return[...l.slice(i+1),...l.slice(0,Math.max(i,0))][0]}
-function watched(p,v){p.queue.splice(p.queue.indexOf(v),1);v.pos=0;v.at=Date.now();p.archive.unshift(v)}
-function stop(){if(ready)P.stopVideo();cur=db.now=null;cover("<div>Choose a video from ☰, or add one with +.</div>")}
+function watched(p,v){db.focus=(db.focus||[]).filter(k=>k!==p.id+"|"+v.id);p.queue.splice(p.queue.indexOf(v),1);v.pos=0;v.at=Date.now();p.archive.unshift(v)}
+function stop(){home=true;if(ready)P.stopVideo();cur=db.now=null;cover("<div>Choose a video from ☰, or add one with +.</div>")}
 function finish(){
   const p=cur&&pl(cur.pl),v=item();if(!v||!p.queue.includes(v))return;
-  const n=nextOf(),{s,c}=cur;
+  const{s,c}=cur,n=s==="focus"?nextOf():null;
   change("Well done! Video completed",()=>{watched(p,v);if(n){cur=db.now={pl:n.p.id,vid:n.v.id,s,c};load(n.v,true)}else stop()});
 }
 function toggle(){
@@ -196,9 +207,9 @@ const everything=()=>db.playlists.flatMap(p=>[...p.queue,...p.archive].map(v=>p.
 const keysIn=d=>[...new Set([...d.querySelectorAll(".item[data-v]")].map(r=>r.dataset.p+"|"+r.dataset.v))];
 const open_=o=>$("#side").classList.toggle("open",o);
 const opts=sel=>(pl("inbox")?"":`<option value="inbox">No category</option>`)+db.playlists.map(p=>`<option value="${p.id}" ${p.id===sel?"selected":""}>${p.cat?esc(p.cat)+" › ":""}${esc(p.name)}</option>`).join("");
-const row=({p,v},done,num)=>editing?`<label class="item" data-p="${p.id}" data-v="${v.id}"><input type="checkbox" data-sel ${sel.has(p.id+"|"+v.id)?"checked":""}><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy"><span class="grow t">${esc(v.title)}</span></label>`:`<div class="item" data-p="${p.id}" data-v="${v.id}">${num?`<span class="num">${num}</span>`:""}<img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" data-a="play" loading="lazy"><div class="grow t ${cur?.vid===v.id?"on":""}" data-a="play">${esc(v.title)}</div><details class="more"><summary aria-label="Video options">⋯</summary><div>${done?`<button data-a="restore">Watch again</button><button data-a="remove">Delete</button>`:`<button data-a="cut">✓ Completed</button><select data-move aria-label="Move to category">${opts(p.id)}</select>`}</div></details></div>`;
+const row=({p,v},done,num)=>editing?`<label class="item" data-p="${p.id}" data-v="${v.id}"><input type="checkbox" data-sel ${sel.has(p.id+"|"+v.id)?"checked":""}><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy"><span class="grow t">${esc(v.title)}</span></label>`:`<div class="item" data-p="${p.id}" data-v="${v.id}">${!done&&!num?'<span class="grip" title="Drag to move" aria-hidden="true">⠿</span>':""}${num?`<span class="num">${num}</span>`:""}<img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" data-a="play" loading="lazy"><div class="grow t ${cur?.vid===v.id?"on":""}" data-a="play">${esc(v.title)}${bar(v)}</div><details class="more"><summary aria-label="Video options">⋯</summary><div>${done?`<button data-a="restore">Watch again</button><button data-a="remove">Delete</button>`:`${num?"":`<button data-a="mv" data-d="-1">Move up</button><button data-a="mv" data-d="1">Move down</button>`}<button data-a="focus">${inFocus(p.id+"|"+v.id)?"Remove from Today":"Add to Today"}</button><button data-a="cut">✓ Completed</button><select data-move aria-label="Move to category">${opts(p.id)}</select>`}</div></details></div>`;
 const isOpen=k=>(db.open||["all"]).includes(k);
-const tg=(k,label,n,body,s)=>`<details class="tg" data-k="${esc(k)}" ${s?`data-s="${esc(s)}"`:""} ${isOpen(k)?"open":""}><summary>${editing?`<input type="checkbox" data-grp aria-label="Select group" ${n?"":"disabled"}>`:""}<span class="grow cut" title="${label}">${label}</span><span class="mu">${n}</span></summary><div>${body||`<p class="mu">Nothing here yet.</p>`}</div></details>`;
+const tg=(k,label,n,body,s)=>`<details class="tg" data-k="${esc(k)}" ${s?`data-s="${esc(s)}"`:""} ${isOpen(k)?"open":""}><summary>${editing?`<input type="checkbox" data-grp aria-label="Select group" ${n?"":"disabled"}>`:s?.startsWith("list:")?'<span class="grip" title="Drag to move" aria-hidden="true">⠿</span>':""}<span class="grow cut" title="${label}">${label}</span><span class="mu">${n}</span></summary><div>${body||`<p class="mu">Nothing here yet.</p>`}</div></details>`;
 /* playlist videos sit under their playlist title, single videos below a line */
 function group(items,k){const units=arrange(items),ones=units.filter(u=>!u.name).length,mixed=ones&&ones<units.length,hide=!editing&&mixed&&db.hide?.[k];
   return units.map(u=>u.name?tg(k+"/"+u.name,esc(u.name),u.items.length,u.items.map((x,i)=>row(x,false,x.v.n||i+1)).join(""),u.key):hide?"":row(u.items[0])).join("")+
@@ -211,21 +222,29 @@ function render(){
     return tg("c:"+c,esc(lab(c)),all.length,own.filter(p=>p.name!=="General").map(p=>sec("s:"+p.id,esc(p.name),p.id,queueOf(p.id))).join("")+group(all.filter(x=>x.p.name==="General"),"c:"+c),"cat:"+c)}).join("");
   const chs=[...new Set(q.map(x=>x.v.channel).filter(Boolean))].sort();
   $("#side").innerHTML=`<div class="row"><b class="grow">Library</b><button class="chip ${editing?"on":""}" data-a="edit">${editing?"Done":"Edit"}</button><button class="ic" data-a="settings" aria-label="Settings">⚙</button><button class="ic" data-a="menu" aria-label="Hide">✕</button></div>`+
-  (editing?`<div class="row ebar"><label class="row grow"><input type="checkbox" id="selall" ${sel.size&&sel.size===everything().length?"checked":""}>Select all</label><span class="mu">${sel.size} selected</span><button class="sm" data-a="delsel" ${sel.size?"":"disabled"}>Delete</button></div>`:"")+
+  (editing?`<div class="row ebar"><label class="row grow"><input type="checkbox" id="selall" ${sel.size&&sel.size===everything().length?"checked":""}>Select all</label><span class="mu">${sel.size} selected</span><button class="sm" data-a="fsel" ${sel.size?"":"disabled"}>Add to Today</button><button class="sm" data-a="delsel" ${sel.size?"":"disabled"}>Delete</button></div>`:"")+
   sec("all","All videos","all",q)+
   tg("cats","Categories",cats().length,tree)+
   tg("chs","Channels",chs.length,chs.map(c=>sec("h:"+c,esc(c),"ch:"+c,queueOf("ch:"+c))).join(""))+
   tg("done","✓ Completed",done.length,done.map(x=>row(x,true)).join(""));
   if(editing)$("#side").querySelectorAll("[data-grp]").forEach(c=>{const k=keysIn(c.closest("details")),n=k.filter(x=>sel.has(x)).length;c.checked=n>0&&n===k.length;c.indeterminate=n>0&&n<k.length});
   $("#title").textContent=item()?.title||"";
+  if(document.activeElement!==$("#note"))$("#note").value=item()?.note||"";
+  document.body.classList.toggle("home",home);
+  const today=queueOf("focus"),n=done.filter(x=>new Date(x.v.at).toDateString()===new Date().toDateString()).length,now=item();
+  $("#home").innerHTML=(today.length?`<h1>Today</h1>`+today.map(({p,v})=>`<button class="hv" data-a="hplay" data-p="${p.id}" data-v="${v.id}">${esc(v.title)}${bar(v)}</button>`).join(""):
+    `<h1>${n?"All done. Take a break.":"What will you watch today?"}</h1>`+
+    (now&&q.some(x=>x.v===now)?`<button class="hv" data-a="resume">Continue: ${esc(now.title)}${bar(now)}</button>`:"")+
+    (q.length?`<button data-a="pick3">Pick 3 for me</button>`:`<button data-a="add">Add videos</button>`))+
+    (n?`<p class="mu">${n} completed today</p>`:"");
   const t=$("#target");if(!pl(t.value))t.value=pl(view)?view:"inbox";
   const pk=(id,l)=>`<button type="button" class="sub ${t.value===id?"on":""}" data-a="pick" data-id="${id}"><span>${t.value===id?"✓ ":""}${esc(l)}</span></button>`;
   const ed=(a,l,id="")=>`<button type="button" class="sm" data-a="${a}" data-id="${id}">${l}</button>`;
   const chip=(id,l,a="pick",c="")=>`<button type="button" class="chip ${t.value===id?"on":""}" data-a="${a}" data-id="${esc(id)}" data-c="${esc(c)}" aria-pressed="${t.value===id}">${t.value===id?"✓ ":""}${esc(l)}</button>`;
-  const sel=pl(t.value);
-  $("#pick").innerHTML=`<p class="row">${chip("inbox","No category")}${ed("newcat","+ New category")}</p>`+cats().map(c=>{const own=db.playlists.filter(p=>p.cat===c),gen=own.find(p=>p.name==="General"),here=sel?.cat===c;
+  const chosen=pl(t.value);
+  $("#pick").innerHTML=`<p class="row">${chip("inbox","No category")}${ed("newcat","+ New category")}</p>`+cats().map(c=>{const own=db.playlists.filter(p=>p.cat===c),gen=own.find(p=>p.name==="General"),here=chosen?.cat===c;
     return `<div class="grp" data-c="${esc(c)}"><div class="row">${chip(gen?.id||"",lab(c),"pickcat",c)}<span class="mu">›</span>${own.filter(p=>p!==gen).map(p=>chip(p.id,p.name)).join("")}${ed("newtopic","+ Sub category")}</div>`+
-      (here?`<div class="row edit">${sel!==gen?ed("rename","Rename sub",sel.id)+ed("deltopic","Delete sub",sel.id):""}${ed("rencat","Rename category")}${ed("delcat","Delete category")}</div>`:"")+`</div>`}).join("");
+      (here?`<div class="row edit">${chosen!==gen?ed("rename","Rename sub",chosen.id)+ed("deltopic","Delete sub",chosen.id):""}${ed("rencat","Rename category")}${ed("delcat","Delete category")}</div>`:"")+`</div>`}).join("");
   dest();
   const lg=db.logos||{};
   $("#chans").innerHTML=db.channels.map(c=>`<div class="ch"><button class="logo" data-a="chan" data-id="${esc(c)}" aria-label="${esc(c)}">${lg[c]?`<img src="${esc(lg[c])}" alt="">`:esc(c[0].toUpperCase())}</button><div>${esc(c)}</div><details class="more"><summary>⋯</summary><div><button class="sm" data-a="chmove" data-id="${esc(c)}" data-d="-1" aria-label="Move left">←</button><button class="sm" data-a="chmove" data-id="${esc(c)}" data-d="1" aria-label="Move right">→</button><button class="sm" data-a="chlogo" data-id="${esc(c)}">Logo</button><button class="sm" data-a="chdel" data-id="${esc(c)}">Remove</button></div></details></div>`).join("");
@@ -292,6 +311,13 @@ $("#logofile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{con
   k.getContext("2d").drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,96,96);(db.logos||={})[logoFor]=k.toDataURL("image/png");save();render()}catch(x){say("That image could not be opened.")}e.target.value=""};
 $("#side").addEventListener("toggle",e=>{const d=e.target;if(!d.dataset.k)return;const o=new Set(db.open||["all"]);d.open?o.add(d.dataset.k):o.delete(d.dataset.k);db.open=[...o];save()},true);
 const acts={
+  mv:el=>{const r=el.closest(".item"),up=+el.dataset.d<0,t=up?r.previousElementSibling:r.nextElementSibling;if(keyOf(r)&&keyOf(t))move(keyOf(r),keyOf(t),!up)},
+  home:()=>{remember();if(ready)P.pauseVideo();home=true;render()},
+  resume:()=>{home=false;render();load(item(),true)},
+  hplay:(el,p,v)=>{view="focus";ch="";play(p.id,v.id)},
+  pick3:()=>{addFocus(queueOf("all").slice(0,3).map(x=>x.p.id+"|"+x.v.id));render()},
+  focus:(el,p,v)=>{const k=p.id+"|"+v.id;if(inFocus(k)){db.focus=db.focus.filter(x=>x!==k);save()}else addFocus([k]);render()},
+  fsel:()=>{const live=new Set(queueOf("all").map(x=>x.p.id+"|"+x.v.id)),k=[...sel].filter(x=>live.has(x));addFocus(k);sel.clear();editing=false;render();toast(k.length+" added to Today")},
   edit:()=>{editing=!editing;sel.clear();render()},
   delsel:async()=>{const n=sel.size;if(!n||!await sure(`Delete ${n} video${n>1?"s":""}?`))return;
     change(`${n} deleted`,()=>{if(cur&&sel.has(cur.pl+"|"+cur.vid))stop();for(const p of db.playlists){const keep=v=>!sel.has(p.id+"|"+v.id);p.queue=p.queue.filter(keep);p.archive=p.archive.filter(keep)}sel.clear();editing=false})},
@@ -350,13 +376,17 @@ document.addEventListener("change",async e=>{const t=e.target;
   else if(t.id==="rate"){db.rate=+t.value;save();if(ready)P.setPlaybackRate(db.rate)}
   else if(t.id==="seek"){if(ready)P.seekTo(P.getDuration()*t.value/100,true);t.blur()}
   else if(t.hasAttribute("data-move")){const r=t.closest("[data-v]"),p=pl(r.dataset.p),v=p.queue.find(x=>x.id===r.dataset.v),q=box(t.value);
-    change("Moved",()=>{p.queue.splice(p.queue.indexOf(v),1);if(![...q.queue,...q.archive].some(x=>x.id===v.id))q.queue.push(v);if(cur?.vid===v.id&&cur.pl===p.id)cur.pl=q.id})}
+    change("Moved",()=>{p.queue.splice(p.queue.indexOf(v),1);if(![...q.queue,...q.archive].some(x=>x.id===v.id))q.queue.push(v);if(cur?.vid===v.id&&cur.pl===p.id)cur.pl=q.id;db.focus=(db.focus||[]).map(k=>k===p.id+"|"+v.id?q.id+"|"+v.id:k)})}
   else if(t.id==="file"&&t.files[0]){try{const d=clean(JSON.parse(await t.files[0].text()));if(await sure("Replace everything with this backup?")){write(KEY,JSON.stringify(d));db=d;cur=null;location.reload()}}catch(x){say("That file isn’t a valid backup.")}}
 });
 if(!cur&&db.last)cur=db.now={...db.last,s:"all",c:""};
 $("#key").value=read(APIKEY)||"";
 if(item())cover(`<div>${esc(item().title)}</div><div class="mu">Tap to resume</div>`);else stop();
 render();labels();
+$("#note").oninput=e=>{const v=item();if(v){v.note=e.target.value;save()}};
+addEventListener("keydown",e=>{if(home||!ready||e.ctrlKey||e.metaKey||e.altKey||e.target.closest("input,textarea,select,button,summary,dialog"))return;
+  if(e.key===" "||e.key==="k"){e.preventDefault();toggle()}else if(e.key==="f")full();
+  else if(e.key==="ArrowLeft"||e.key==="ArrowRight")P.seekTo(Math.max(0,P.getCurrentTime()+(e.key==="ArrowLeft"?-10:10)),true)});
 let sx=null,sy;
 addEventListener("touchstart",e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});
 addEventListener("touchend",e=>{const t=e.changedTouches[0],dx=t.clientX-sx;if(Math.abs(dx)<60||Math.abs(t.clientY-sy)>50||e.target.id==="seek")return;if(dx>0&&sx<60)open_(true);else if(dx<0&&e.target.closest("#side"))open_(false)},{passive:true});
@@ -371,11 +401,13 @@ addEventListener("scroll",e=>{if(!e.target.closest?.("details.more"))closeMenus(
 
 /* press and hold a video or playlist title, then drag it up or down */
 const side=$("#side");let dg=null,dragged=false;
-const keyOf=el=>!el||el.closest('[data-k="done"]')?null:el.matches(".item[data-v]")?"v:"+el.dataset.v:el.dataset.s?.startsWith("list:")?el.dataset.s:null;
+const keyOf=el=>!el||el.closest('[data-k="done"]')?null:el.matches(".item[data-v]")?(el.parentElement.parentElement.dataset.s?.startsWith("list:")?null:"v:"+el.dataset.v):el.dataset.s?.startsWith("list:")?el.dataset.s:null;
 const unitAt=t=>t?.closest(".item[data-v]")||(t?.closest("summary")?.parentElement);
 const unmark=()=>side.querySelectorAll(".before,.after").forEach(x=>x.classList.remove("before","after"));
 side.addEventListener("pointerdown",e=>{dragged=false;const el=unitAt(e.target);if(editing||e.button||e.target.closest(".more")||!keyOf(el))return;
-  dg={el,x:e.clientX,y:e.clientY,on:false,to:null};dg.timer=setTimeout(()=>{dg.on=dragged=true;el.classList.add("lift");navigator.vibrate?.(30)},350)});
+  dg={el,x:e.clientX,y:e.clientY,on:false,to:null};const lift=()=>{dg.on=dragged=true;el.classList.add("lift");navigator.vibrate?.(30)};
+  if(e.target.closest(".grip")){e.preventDefault();lift()}else dg.timer=setTimeout(lift,350)});
+side.addEventListener("click",e=>{if(e.target.closest(".grip")){e.preventDefault();e.stopPropagation()}},true);
 addEventListener("pointermove",e=>{if(!dg)return;if(!dg.on){if(Math.hypot(e.clientX-dg.x,e.clientY-dg.y)>8)drop(false);return}
   const box=side.getBoundingClientRect();if(e.clientY<box.top+60)side.scrollTop-=12;else if(e.clientY>box.bottom-60)side.scrollTop+=12;
   let t=document.elementFromPoint(e.clientX,e.clientY);while(t&&t.parentElement!==dg.el.parentElement)t=t.parentElement;
