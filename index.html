@@ -27,6 +27,7 @@ dialog{background:var(--bg);color:var(--t);border:1px solid var(--l);border-radi
 textarea,.wide{width:100%}summary{cursor:pointer;margin:14px 0 8px}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--s);border:1px solid var(--l);border-radius:10px;padding:8px 12px;z-index:10;width:max-content;max-width:90vw}
 @media(prefers-reduced-motion:reduce){aside{transition:none}}
+@media(min-width:900px){body:has(aside.open) main{padding-left:376px}}
 #bar{width:min(100%,1200px,calc((100dvh - 240px)*16/9));min-width:min(100%,320px)}#bar #seek{width:100%}#title{min-height:22px;margin-bottom:4px}
 .ic{border:0;background:none;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center}.ic:hover{background:var(--s)}#pp{background:var(--s);width:52px;height:52px}
 #stage{cursor:pointer}aside .ic{width:36px;height:36px}.sm{font-size:13px;padding:2px 8px}
@@ -49,6 +50,13 @@ textarea,.wide{width:100%}summary{cursor:pointer;margin:14px 0 8px}
 .tg>div{margin-left:10px;padding-left:8px;border-left:1px solid var(--l)}
 aside .item{border:0;padding:5px 0;align-items:center}aside .item img{width:64px;height:36px}.num{min-width:16px;font-size:13px;color:var(--m)}
 .sep{border-top:1px solid var(--l);margin:8px 0 2px;padding-top:6px}
+.x{width:36px;height:36px;font-size:18px}
+dialog[open]{animation:pop .25s cubic-bezier(.2,.9,.3,1.3)}dialog::backdrop{background:#0009;animation:fade .2s}
+#pop{width:min(360px,90vw);padding:20px;text-align:center}#pop p{margin:0 0 14px;overflow-wrap:anywhere}#pop input{width:100%;margin-bottom:14px}#pop .row{justify-content:center}
+#pop .yes{border-color:var(--a);color:var(--a)}
+#tick{width:56px;height:56px;margin:0 auto 12px;border-radius:50%;background:#1f8a4c;color:#fff;font-size:30px;display:grid;place-items:center;animation:pop .45s .1s cubic-bezier(.2,.9,.3,1.6) both}
+@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.85)}}@keyframes fade{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){dialog[open],dialog::backdrop,#tick{animation:none}}
 </style></head><body>
 <button id="menu" data-a="menu" aria-label="Show or hide playlists">☰</button>
 <main>
@@ -62,7 +70,7 @@ aside .item{border:0;padding:5px 0;align-items:center}aside .item img{width:64px
 <aside id="side"></aside>
 <button id="plus" data-a="add" aria-label="Add videos">+</button>
 <dialog id="dlg">
-<div class="row"><b class="grow">Add videos</b><button data-a="close">Close</button></div>
+<div class="row"><b class="grow">Add videos</b><button class="ic x" data-a="close" aria-label="Close">✕</button></div>
 <p><textarea id="links" rows="3" placeholder="Paste YouTube video or playlist links, one per line"></textarea></p>
 <h3>Save to</h3><input type="hidden" id="target"><div id="pick"></div>
 <button class="wide" data-a="links">Add links</button>
@@ -70,9 +78,10 @@ aside .item{border:0;padding:5px 0;align-items:center}aside .item img{width:64px
 <p class="row"><input id="newch" class="grow" placeholder="New channel link or @name"><button data-a="addch">Add channel</button></p>
 <input id="logofile" type="file" accept="image/*" hidden><div id="browse"></div>
 </dialog>
-<dialog id="set"><div class="row"><b class="grow">Settings</b><button data-a="closeset">Close</button></div>
+<dialog id="set"><div class="row"><b class="grow">Settings</b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
 <p class="row"><input id="key" type="password" class="grow" placeholder="YouTube API key"><button data-a="key">Save key</button></p>
 <div class="row"><button data-a="theme">Light / dark</button><button data-a="export">Download backup</button><label>Restore <input id="file" type="file" accept=".json"></label></div></dialog>
+<dialog id="pop"><form method="dialog"><div id="tick" aria-hidden="true">✓</div><p id="msg"></p><input id="ans" autocomplete="off" aria-labelledby="msg"><div class="row"><button type="button" id="no">Cancel</button><button class="yes" value="ok">OK</button></div></form></dialog>
 <div id="toast" hidden><span></span> <button data-a="undo">Undo</button></div>
 <script>
 "use strict";
@@ -111,6 +120,12 @@ const item=()=>{const p=cur&&pl(cur.pl);return p&&[...p.queue,...p.archive].find
 const queueOf=s=>db.playlists.flatMap(p=>p.queue.map(v=>({p,v}))).filter(({p,v})=>s==="all"||s==="watched"||p.id===s||s==="cat:"+p.cat||s==="ch:"+v.channel||s==="list:"+v.list);
 function toast(m,undo){const t=$("#toast");t.firstChild.textContent=m;t.lastElementChild.hidden=!undo;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,7000)}
 function change(m,fn){snap=JSON.stringify(db);fn();save();render();toast(m,true)}
+
+/* popups instead of the browser's alert, prompt and confirm */
+function popup(msg,{input,cancel,tick}={}){const d=$("#pop"),i=$("#ans");$("#msg").textContent=msg;i.hidden=input===undefined;i.value=input||"";$("#no").hidden=!cancel;$("#tick").hidden=!tick;d.returnValue="";d.showModal();if(!i.hidden)i.select();
+  return new Promise(r=>d.addEventListener("close",()=>r(d.returnValue!=="ok"?null:i.hidden?true:i.value.trim()),{once:true}))}
+$("#no").onclick=()=>$("#pop").close();
+const say=(m,tick)=>popup(m,{tick}),ask=(m,v="")=>popup(m,{input:v,cancel:true}),sure=m=>popup(m,{cancel:true});
 
 /* player */
 let P,ready=false,api=false,yc=false;
@@ -212,7 +227,7 @@ async function addLinks(){
       else if(list)n+=add(to,await whole(list));else throw Error("No video in that link.");
     }catch(e){bad.push(line);err=e.message}
   }
-  $("#links").value=bad.join("\n");alert(`${n} added.`+(bad.length?` ${bad.length} not added: ${err}`:""));
+  $("#links").value=bad.join("\n");say(`${n} added.`+(bad.length?` ${bad.length} not added: ${err}`:""),n>0);
 }
 let br;
 function browse(){$("#browse").innerHTML=`<p class="row"><b class="grow">@${esc(br.h)}</b><button data-a="lists">Their playlists</button><button data-a="addsel">Add ticked</button></p>`+
@@ -224,7 +239,7 @@ async function channel(h){$("#browse").textContent="Loading…";
 async function logos(){if(!read(APIKEY))return;for(const c of[...db.channels]){if(db.logos?.[c])continue;
   try{const j=await yt("channels",{part:"snippet",forHandle:"@"+c}),u=j.items?.[0]?.snippet.thumbnails.default.url;if(u){(db.logos||={})[c]=u;save();render()}}catch(e){return}}}
 $("#logofile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const i=await createImageBitmap(f),k=document.createElement("canvas"),m=Math.min(i.width,i.height);k.width=k.height=96;
-  k.getContext("2d").drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,96,96);(db.logos||={})[logoFor]=k.toDataURL("image/png");save();render()}catch(x){alert("That image could not be opened.")}e.target.value=""};
+  k.getContext("2d").drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,96,96);(db.logos||={})[logoFor]=k.toDataURL("image/png");save();render()}catch(x){say("That image could not be opened.")}e.target.value=""};
 $("#side").addEventListener("toggle",e=>{const d=e.target;if(!d.dataset.k)return;const o=new Set(db.open||["all"]);d.open?o.add(d.dataset.k):o.delete(d.dataset.k);db.open=[...o];save()},true);
 const acts={
   opts:()=>{$("#opt").hidden=!$("#opt").hidden},
@@ -233,7 +248,7 @@ const acts={
   menu:()=>open_(),add:()=>{$("#target").value=pl(view)?view:"inbox";render();$("#dlg").showModal();logos()},
   fold:()=>{open=!open;render()},pick:el=>{$("#target").value=el.dataset.id;render()},
   chmove:el=>{const a=db.channels,i=a.indexOf(el.dataset.id),j=i+ +el.dataset.d;if(a[j]){[a[i],a[j]]=[a[j],a[i]];save();render()}},
-  chdel:el=>{if(confirm("Remove this channel?")){db.channels=db.channels.filter(c=>c!==el.dataset.id);save();render()}},
+  chdel:async el=>{if(await sure("Remove this channel?")){db.channels=db.channels.filter(c=>c!==el.dataset.id);save();render()}},
   chlogo:el=>{logoFor=el.dataset.id;$("#logofile").click()},close:()=>$("#dlg").close(),toggle,done:finish,
   next:()=>{const n=nextOf();if(n){const{s,c}=cur||{s:view,c:ch};remember();cur=db.now={pl:n.p.id,vid:n.v.id,s,c};save();load(n.v,true);render()}},
   theme:()=>{db.theme=db.theme==="light"?"dark":"light";save();render()},
@@ -244,12 +259,12 @@ const acts={
   restore:(el,p,v)=>change("Back in the queue",()=>{p.archive.splice(p.archive.indexOf(v),1);p.queue.push(v)}),
   remove:(el,p,v)=>change("Deleted",()=>{p.archive.splice(p.archive.indexOf(v),1);if(cur?.vid===v.id)stop()}),
   up:(el,p,v)=>{const a=p.queue,i=a.indexOf(v);for(let j=i-1;j>=0;j--)if(a[j].list===v.list){[a[j],a[i]]=[v,a[j]];save();render();break}},
-  rename:el=>{const p=box(el.dataset.id),n=prompt("Sub category name",p.name)?.trim();if(n){p.name=n;save();render()}},
-  deltopic:el=>{const id=el.dataset.id;if(confirm("Delete this sub category and its videos?"))change("Deleted",()=>{if(cur?.pl===id)stop();db.playlists=db.playlists.filter(p=>p.id!==id)})},
-  newcat:()=>{const n=prompt("Division name")?.trim();if(n&&!cats().includes(n)){db.cats.push(n);save();render()}},
-  newtopic:el=>{const c=el.closest("[data-c]").dataset.c,n=prompt("Subdivision name in "+c)?.trim();if(n){const t=topic(c,n);db.playlists.push(t);$("#target").value=t.id;save();render()}},
-  rencat:el=>{const c=el.closest("[data-c]").dataset.c,n=prompt("Division name",c)?.trim();if(n){db.cats=[...new Set(cats().map(x=>x===c?n:x))];db.playlists.forEach(p=>{if(p.cat===c)p.cat=n});save();render()}},
-  delcat:el=>{const c=el.closest("[data-c]").dataset.c;if(confirm(`Delete “${c}” with its subdivisions and videos?`))change("Division deleted",()=>{if(pl(cur?.pl)?.cat===c)stop();db.cats=db.cats.filter(x=>x!==c);db.playlists=db.playlists.filter(p=>p.cat!==c)})},
+  rename:async el=>{const p=box(el.dataset.id),n=await ask("Sub category name",p.name);if(n){p.name=n;save();render()}},
+  deltopic:async el=>{const id=el.dataset.id;if(await sure("Delete this sub category and its videos?"))change("Deleted",()=>{if(cur?.pl===id)stop();db.playlists=db.playlists.filter(p=>p.id!==id)})},
+  newcat:async()=>{const n=await ask("Division name");if(n&&!cats().includes(n)){db.cats.push(n);save();render()}},
+  newtopic:async el=>{const c=el.closest("[data-c]").dataset.c,n=await ask("Subdivision name in "+c);if(n){const t=topic(c,n);db.playlists.push(t);$("#target").value=t.id;save();render()}},
+  rencat:async el=>{const c=el.closest("[data-c]").dataset.c,n=await ask("Division name",c);if(n){db.cats=[...new Set(cats().map(x=>x===c?n:x))];db.playlists.forEach(p=>{if(p.cat===c)p.cat=n});save();render()}},
+  delcat:async el=>{const c=el.closest("[data-c]").dataset.c;if(await sure(`Delete “${c}” with its subdivisions and videos?`))change("Division deleted",()=>{if(pl(cur?.pl)?.cat===c)stop();db.cats=db.cats.filter(x=>x!==c);db.playlists=db.playlists.filter(p=>p.cat!==c)})},
   filters:()=>{filters=!filters;render()},chip:el=>{ch=el.dataset.id;render()},
   settings:()=>$("#set").showModal(),closeset:()=>$("#set").close(),
   links:addLinks,
@@ -258,22 +273,22 @@ const acts={
   lists:async()=>{let a=[],t;do{const j=await yt("playlists",{part:"snippet",channelId:br.cid,maxResults:50,...(t&&{pageToken:t})});a.push(...j.items);t=j.nextPageToken}while(t);
     $("#browse").innerHTML=a.map(l=>`<div class="item"><img src="${esc(l.snippet.thumbnails?.medium?.url)}" alt="" loading="lazy"><span class="grow">${esc(l.snippet.title)}</span><button data-a="import" data-id="${esc(l.id)}">Add all</button></div>`).join("")||"No playlists on this channel."},
   import:async el=>{el.disabled=true;el.textContent=add($("#target").value,await whole(el.dataset.id))+" added"},
-  addsel:()=>{const ids=[...document.querySelectorAll("#browse input:checked")].map(i=>i.value);alert(add($("#target").value,br.items.filter(v=>ids.includes(v.id)))+" added.")},
+  addsel:()=>{const ids=[...document.querySelectorAll("#browse input:checked")].map(i=>i.value);const n=add($("#target").value,br.items.filter(v=>ids.includes(v.id)));say(n+" added.",n>0)},
   addch:()=>{let c=$("#newch").value.trim();try{c=decodeURIComponent(c)}catch(e){}c=c.replace(/^.*(@|youtube\.com\/)/,"").split(/[/?]/)[0];if(c&&!db.channels.includes(c)){db.channels.push(c);save();render();logos()}$("#newch").value=""},
-  key:()=>{write(APIKEY,$("#key").value.trim());alert("Key saved.")},
+  key:()=>{write(APIKEY,$("#key").value.trim());say("Key saved.",true)},
   export:()=>{remember();const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:"application/json"}));a.download="focus-backup.json";a.click()}
 };
 document.addEventListener("click",async e=>{
   const el=e.target.closest("[data-a]");if(!el)return;
   const r=el.closest("[data-v]"),p=r&&pl(r.dataset.p),v=p&&[...p.queue,...p.archive].find(x=>x.id===r.dataset.v);
-  try{await acts[el.dataset.a](el,p,v)}catch(x){alert(x.message)}
+  try{await acts[el.dataset.a](el,p,v)}catch(x){say(x.message)}
 });
 document.addEventListener("change",async e=>{const t=e.target;
   if(t.id==="rate"){db.rate=+t.value;save();if(ready)P.setPlaybackRate(db.rate)}
   else if(t.id==="seek"){if(ready)P.seekTo(P.getDuration()*t.value/100,true);t.blur()}
   else if(t.hasAttribute("data-move")){const r=t.closest("[data-v]"),p=pl(r.dataset.p),v=p.queue.find(x=>x.id===r.dataset.v),q=box(t.value);
     change("Moved",()=>{p.queue.splice(p.queue.indexOf(v),1);if(![...q.queue,...q.archive].some(x=>x.id===v.id))q.queue.push(v);if(cur?.vid===v.id&&cur.pl===p.id)cur.pl=q.id})}
-  else if(t.id==="file"&&t.files[0]){try{const d=clean(JSON.parse(await t.files[0].text()));if(confirm("Replace everything with this backup?")){write(KEY,JSON.stringify(d));db=d;cur=null;location.reload()}}catch(x){alert("That file isn’t a valid backup.")}}
+  else if(t.id==="file"&&t.files[0]){try{const d=clean(JSON.parse(await t.files[0].text()));if(await sure("Replace everything with this backup?")){write(KEY,JSON.stringify(d));db=d;cur=null;location.reload()}}catch(x){say("That file isn’t a valid backup.")}}
 });
 if(!cur&&db.last)cur=db.now={...db.last,s:"all",c:""};
 $("#key").value=read(APIKEY)||"";
