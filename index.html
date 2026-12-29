@@ -88,14 +88,27 @@ aside .more>summary{border-radius:8px}aside .more>summary:hover{background:var(-
 #rz{display:none;position:fixed;top:0;bottom:0;left:calc(var(--sw,min(360px,92vw)) - 6px);width:12px;z-index:6;cursor:col-resize;touch-action:none}
 #rz::after{content:"";position:absolute;top:calc(50% - 24px);left:4px;width:4px;height:48px;border-radius:4px;background:var(--m);opacity:.5}#rz:hover::after,#rz:focus-visible::after{background:var(--a);opacity:1}
 aside.open~#rz{display:block}
+#exit{display:none;position:absolute;top:8px;right:8px;z-index:2;background:#000a;color:#fff}#stage.full #exit,#stage:fullscreen #exit{display:grid}
+.skip{font-size:13px;font-weight:700}
+@media(max-width:700px){
+main{justify-content:flex-start;padding:64px 0 96px;gap:8px}
+#stage{width:100%;border-radius:0}#bar{width:100%;padding:0 12px}
+#title{font-size:17px;font-weight:700;line-height:1.35;margin:4px 0 8px}
+#seek{height:32px}
+.ctl{justify-content:space-between;gap:4px}.ctl #time{flex:0 0 100%;order:-1;text-align:center}
+.ctl .ic{width:46px;height:46px}.ctl #pp{width:58px;height:58px}.ctl .pill{padding:8px 6px}
+#opt{justify-content:center}#note,#q,#links,#newch,#key,#repo,#tok{font-size:16px}
+aside .ic{width:40px;height:40px}aside .grip{width:26px}
+#menu{top:calc(10px + env(safe-area-inset-top,0px))}#plus{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+}
 </style></head><body>
 <button id="menu" data-a="menu" aria-label="Show or hide playlists">☰</button>
 <main>
-<div id="stage"><div id="frame"></div><div id="shield"></div><div id="cover"></div></div>
+<div id="stage"><div id="frame"></div><div id="shield"></div><div id="cover"></div><button class="ic" id="exit" data-a="screen" aria-label="Exit full screen">✕</button></div>
 <div id="bar"><div id="title"></div>
 <input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
-<div class="row ctl"><button class="ic" id="pp" data-a="toggle" aria-label="Play"></button><span class="mu grow" id="time"></span>
-<select id="rate" class="pill" aria-label="Speed" title="Speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select><button class="ic" id="done" data-a="done" aria-label="Completed" title="Completed"><span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button><button class="ic" data-a="next" aria-label="Next video" title="Next video"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 18l8.5-6L6 6zm10-12v12h2V6z"/></svg></button><button class="ic" data-a="opts" aria-label="More options" title="More options"><b>⋯</b></button></div>
+<div class="row ctl"><button class="ic skip" data-a="skip" data-d="-10" aria-label="Back 10 seconds">−10</button><button class="ic" id="pp" data-a="toggle" aria-label="Play"></button><span class="mu grow" id="time"></span>
+<button class="ic skip" data-a="skip" data-d="10" aria-label="Forward 10 seconds">+10</button><select id="rate" class="pill" aria-label="Speed" title="Speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select><button class="ic" id="done" data-a="done" aria-label="Completed" title="Completed"><span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button><button class="ic" data-a="next" aria-label="Next video" title="Next video"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 18l8.5-6L6 6zm10-12v12h2V6z"/></svg></button><button class="ic" data-a="screen" aria-label="Full screen" title="Full screen">⛶</button><button class="ic" data-a="opts" aria-label="More options" title="More options"><b>⋯</b></button></div>
 <div class="row" id="opt" hidden><button class="pill" data-a="cc" id="cc">Captions: off</button><button class="pill" data-a="yc" id="yc">Quality (YouTube controls)</button><textarea id="note" rows="3" placeholder="Notes for this video" aria-label="Notes for this video"></textarea></div></div>
 </main>
 <aside id="side"></aside>
@@ -111,8 +124,10 @@ aside.open~#rz{display:block}
 <input id="logofile" type="file" accept="image/*" hidden><div id="browse"></div>
 <div class="row foot"><span class="mu grow cut" id="dest"></span><button id="go" data-a="go">Add links</button></div>
 </dialog>
-<dialog id="set"><div class="row"><b class="grow">Settings <span class="mu">version 6</span></b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
+<dialog id="set"><div class="row"><b class="grow">Settings <span class="mu">version 8</span></b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
 <p class="row"><input id="key" type="password" class="grow" placeholder="YouTube API key"><button data-a="key">Save key</button></p>
+<h3>Sync phone and PC</h3><p><input id="repo" class="wide" placeholder="username/private-repo-name" aria-label="Private repository"></p>
+<p class="row"><input id="tok" type="password" class="grow" placeholder="GitHub token (your password)" aria-label="GitHub token"><button data-a="connect">Log in</button><button data-a="logout">Log out</button></p><p class="mu" id="syncmsg">Not logged in.</p>
 <div class="row"><button data-a="theme">Light / dark</button><button data-a="export">Download backup</button><label>Restore <input id="file" type="file" accept=".json"></label></div></dialog>
 <dialog id="pop"><form method="dialog"><div id="tick" aria-hidden="true">✓</div><p id="msg"></p><input id="ans" autocomplete="off" aria-labelledby="msg"><div class="row"><button type="button" id="no">Cancel</button><button class="yes" value="ok">OK</button></div></form></dialog>
 <div id="toast" hidden><span></span> <button data-a="undo">Undo</button></div>
@@ -203,7 +218,7 @@ function toggle(){
   else load(item(),true);
 }
 function full(){const s=$("#stage");if(document.fullscreenElement)document.exitFullscreen();else if(s.classList.contains("full"))s.classList.remove("full");else if(s.requestFullscreen)s.requestFullscreen();else s.classList.add("full")}
-let ct;$("#stage").onclick=e=>{if(e.target.closest("a"))return;clearTimeout(ct);if(e.detail===2)full();else if(e.detail<2)ct=setTimeout(toggle,260)};
+let ct;$("#stage").onclick=e=>{if(e.target.closest("a,button"))return;clearTimeout(ct);if(e.detail===2)full();else if(e.detail<2)ct=setTimeout(toggle,260)};
 setInterval(()=>{const v=item(),on=state()===1;const pp=$("#pp");if(pp.dataset.on!==String(on)){pp.dataset.on=on;pp.setAttribute("aria-label",on?"Pause":"Play");pp.innerHTML=on?'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>':'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'}
   const live=v&&loaded()===v.id,t=live?P.getCurrentTime():v?.pos||0,d=live?P.getDuration():v?.dur||0;
   $("#time").textContent=v?fmt(t)+(d?" / "+fmt(d):""):"";if(document.activeElement!==$("#seek"))$("#seek").value=d?t/d*100:0;
@@ -243,7 +258,7 @@ function render(){
     return tg("c:"+c,esc(lab(c)),all.length,own.filter(p=>p.name!=="General").map(p=>sec("s:"+p.id,esc(p.name),p.id,queueOf(p.id),menu(c,p.id))).join("")+group(all.filter(x=>x.p.name==="General"),"c:"+c),"cat:"+c,menu(c,""))}).join("");
   const chs=[...new Set(q.map(x=>x.v.channel).filter(Boolean))].sort();
   $("#side").classList.toggle("compact",!!db.compact);
-  $("#side").innerHTML=`<div class="shead"><div class="row"><b class="grow">Library</b><button class="chip ${editing?"on":""}" data-a="edit">${editing?"Done":"Edit"}</button><button class="ic" data-a="wide" aria-label="Change width" title="Change width">⇔</button><button class="ic" data-a="compact" aria-label="Compact list" title="Show or hide thumbnails" aria-pressed="${!!db.compact}">☷</button><button class="ic" data-a="fold" aria-label="Close all groups" title="Close all groups">⇈</button><button class="ic" data-a="settings" aria-label="Settings" title="Settings">⚙</button><button class="ic" data-a="menu" aria-label="Hide" title="Hide">✕</button></div>`+
+  $("#side").innerHTML=`<div class="shead"><div class="row"><b class="grow">Library</b><button class="chip ${editing?"on":""}" data-a="edit">${editing?"Done":"Edit"}</button><button class="ic" data-a="compact" aria-label="Compact list" title="Show or hide thumbnails" aria-pressed="${!!db.compact}">☷</button><button class="ic" data-a="fold" aria-label="Close all groups" title="Close all groups">⇈</button><button class="ic" data-a="settings" aria-label="Settings" title="Settings">⚙</button><button class="ic" data-a="menu" aria-label="Hide" title="Hide">✕</button></div>`+
   (editing?`<div class="row ebar"><label class="row grow"><input type="checkbox" id="selall" ${sel.size&&sel.size===everything().length?"checked":""}>Select all</label><span class="mu">${sel.size} selected</span><button class="sm" data-a="delsel" ${sel.size?"":"disabled"}>Delete</button></div>`:`<input id="q" type="search" placeholder="Search your videos" aria-label="Search your videos" value="${esc(term)}">`)+`</div><div id="found"></div><div id="tree">`+
   sec("all","All videos","all",q)+
   tg("cats","Categories",cats().length,tree)+
@@ -326,8 +341,52 @@ async function logos(){if(!read(APIKEY))return;for(const c of[...db.channels]){i
 $("#logofile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const i=await createImageBitmap(f),k=document.createElement("canvas"),m=Math.min(i.width,i.height);k.width=k.height=96;
   k.getContext("2d").drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,96,96);(db.logos||={})[logoFor]=k.toDataURL("image/png");save();render()}catch(x){say("That image could not be opened.")}e.target.value=""};
 $("#side").addEventListener("toggle",e=>{const d=e.target;if(!d.dataset.k)return;const o=new Set(db.open||["all"]);d.open?o.add(d.dataset.k):o.delete(d.dataset.k);db.open=[...o];save()},true);
+/* sync: one JSON file in a private GitHub repository */
+const SK="focus-sync",LOCAL=["sw","open","compact","theme","hide","rate"];
+let cfg=null,busy=false;try{cfg=JSON.parse(read(SK))}catch(e){}
+const shared=d=>JSON.stringify(d,(k,v)=>LOCAL.includes(k)?undefined:v);
+const hash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h+":"+t.length};
+const b64=t=>{let b="";for(const c of new TextEncoder().encode(t))b+=String.fromCharCode(c);return btoa(b)};
+const unb64=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,"")),c=>c.charCodeAt(0)));
+const note=m=>$("#syncmsg").textContent=m;
+const gh=(o)=>fetch(`https://api.github.com/repos/${cfg.repo}/contents/focus.json`,{cache:"no-store",...o,headers:{Authorization:"Bearer "+cfg.tok,Accept:"application/vnd.github+json"}});
+const keep=()=>write(SK,JSON.stringify(cfg));
+async function sync(){
+  if(!cfg||busy||$("#pop").open)return;busy=true;
+  try{remember();
+    const r=await gh();if(!r.ok&&r.status!==404)throw Error(r.status===401?"Wrong or expired token.":"GitHub error "+r.status);
+    const file=r.ok?await r.json():null;let sha=file?.sha;
+    if(file&&sha!==cfg.sha){
+      if(!file.content)throw Error("The synced file is too large.");
+      const remote=clean(JSON.parse(unb64(file.content)));
+      if(hash(shared(remote))!==hash(shared(db))){
+        const first=!cfg.sha,dirty=hash(shared(db))!==cfg.hash;let take=true;
+        if(state()===1)return note("Will update when the video is paused.");
+        if(first){if(!await sure("Replace this device's library with your synced one?")){cfg=null;write(SK,"null");return note("Not logged in.")}}
+        else if(dirty)take=!!await sure("Both devices changed. OK: use the other device's library. Cancel: keep this one.");
+        if(take){write(KEY+"-before-sync",JSON.stringify(db));for(const k of LOCAL)if(db[k]!==undefined)remote[k]=db[k];
+          db=remote;cur=db.now||null;snap=null;write(KEY,JSON.stringify(db));render();const v=item();if(v&&ready)load(v,false)}
+        else cfg.hash="";
+      }
+      if(hash(shared(remote))===hash(shared(db)))cfg.hash=hash(shared(db));
+      cfg.sha=sha;keep();
+    }
+    const text=shared(db);
+    if(!file||hash(text)!==cfg.hash){
+      const w=await gh({method:"PUT",body:JSON.stringify({message:"sync",content:b64(text),...(sha&&{sha})})});
+      if(w.status===409||w.status===422)return note("The other device just saved. Checking again soon.");
+      if(!w.ok)throw Error(w.status===404||w.status===403?"Check the repository name and the token's write permission.":"GitHub error "+w.status);
+      cfg.sha=(await w.json()).content.sha;cfg.hash=hash(text);keep();
+    }
+    note("Synced at "+new Date().toLocaleTimeString());
+  }catch(e){note("Not synced: "+e.message)}finally{busy=false}
+}
 const acts={
-  wide:()=>{const list=[280,360,480],w=db.sw||360;setW(list.find(x=>x>w+5&&x<=innerWidth*.92)||list[0]);save()},
+  skip:el=>{if(ready&&item())P.seekTo(Math.max(0,P.getCurrentTime()+ +el.dataset.d),true)},
+  screen:()=>{full();screen.orientation?.lock?.("landscape")?.catch(()=>{})},
+  connect:async()=>{const repo=$("#repo").value.trim(),tok=$("#tok").value.trim();if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!tok)return say("Enter username/repository and the token.");
+    cfg={repo,tok};keep();$("#tok").value="";$("#set").close();await sync();say($("#syncmsg").textContent)},
+  logout:()=>{cfg=null;write(SK,"null");note("Not logged in.")},
   compact:()=>{db.compact=!db.compact;save();render()},
   order:el=>{const c=el.closest("[data-c]").dataset.c,id=el.dataset.id,d=+el.dataset.d;
     const list=id?db.playlists.filter(p=>p.cat===c&&p.name!=="General"):cats(),i=id?list.findIndex(p=>p.id===id):list.indexOf(c),j=i+d;
@@ -410,6 +469,8 @@ rz.onpointermove=e=>{if(rz.hasPointerCapture(e.pointerId))setW(e.clientX)};
 rz.onlostpointercapture=()=>{document.body.classList.remove("sizing");save()};
 rz.ondblclick=()=>{setW(360);save()};
 rz.onkeydown=e=>{const d={ArrowLeft:-20,ArrowRight:20}[e.key];if(d){e.preventDefault();e.stopPropagation();setW((db.sw||360)+d);save()}};
+$("#repo").value=cfg?.repo||"";setInterval(()=>{if(!document.hidden)sync()},20000);
+document.addEventListener("visibilitychange",sync);setTimeout(sync,1500);
 let sx=null,sy;
 addEventListener("touchstart",e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});
 addEventListener("touchend",e=>{const t=e.changedTouches[0],dx=t.clientX-sx;if(Math.abs(dx)<60||Math.abs(t.clientY-sy)>50||e.target.id==="seek")return;if(dx>0&&sx<60)open_(true);else if(dx<0&&e.target.closest("#side"))open_(false)},{passive:true});
