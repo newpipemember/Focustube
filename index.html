@@ -68,6 +68,8 @@ dialog[open]{animation:pop .25s cubic-bezier(.2,.9,.3,1.3)}dialog::backdrop{back
 aside .item,aside .tg>summary{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .lift{opacity:.5;background:var(--s)}.before{box-shadow:0 -3px 0 var(--a)}.after{box-shadow:0 3px 0 var(--a)}
 .ones{border:0;background:none;color:var(--m);margin:4px 0}#browse .item{align-items:center}#browse .item .grow,#browse .item span{flex:1;min-width:0}
+.ebar{position:sticky;top:-12px;z-index:3;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--l)}.ebar button:disabled{opacity:.5}
+aside input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;accent-color:var(--a)}
 </style></head><body>
 <button id="menu" data-a="menu" aria-label="Show or hide playlists">☰</button>
 <main>
@@ -189,15 +191,18 @@ setInterval(()=>{const v=item(),on=state()===1;const pp=$("#pp");if(pp.dataset.o
 addEventListener("pagehide",remember);
 
 /* sidebar */
+let editing=false;const sel=new Set();
+const everything=()=>db.playlists.flatMap(p=>[...p.queue,...p.archive].map(v=>p.id+"|"+v.id));
+const keysIn=d=>[...new Set([...d.querySelectorAll(".item[data-v]")].map(r=>r.dataset.p+"|"+r.dataset.v))];
 const open_=o=>$("#side").classList.toggle("open",o);
 const opts=sel=>(pl("inbox")?"":`<option value="inbox">No category</option>`)+db.playlists.map(p=>`<option value="${p.id}" ${p.id===sel?"selected":""}>${p.cat?esc(p.cat)+" › ":""}${esc(p.name)}</option>`).join("");
-const row=({p,v},done,num)=>`<div class="item" data-p="${p.id}" data-v="${v.id}">${num?`<span class="num">${num}</span>`:""}<img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" data-a="play" loading="lazy"><div class="grow t ${cur?.vid===v.id?"on":""}" data-a="play">${esc(v.title)}</div><details class="more"><summary aria-label="Video options">⋯</summary><div>${done?`<button data-a="restore">Watch again</button><button data-a="remove">Delete</button>`:`<button data-a="cut">✓ Completed</button><select data-move aria-label="Move to category">${opts(p.id)}</select>`}</div></details></div>`;
+const row=({p,v},done,num)=>editing?`<label class="item" data-p="${p.id}" data-v="${v.id}"><input type="checkbox" data-sel ${sel.has(p.id+"|"+v.id)?"checked":""}><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy"><span class="grow t">${esc(v.title)}</span></label>`:`<div class="item" data-p="${p.id}" data-v="${v.id}">${num?`<span class="num">${num}</span>`:""}<img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" data-a="play" loading="lazy"><div class="grow t ${cur?.vid===v.id?"on":""}" data-a="play">${esc(v.title)}</div><details class="more"><summary aria-label="Video options">⋯</summary><div>${done?`<button data-a="restore">Watch again</button><button data-a="remove">Delete</button>`:`<button data-a="cut">✓ Completed</button><select data-move aria-label="Move to category">${opts(p.id)}</select>`}</div></details></div>`;
 const isOpen=k=>(db.open||["all"]).includes(k);
-const tg=(k,label,n,body,s)=>`<details class="tg" data-k="${esc(k)}" ${s?`data-s="${esc(s)}"`:""} ${isOpen(k)?"open":""}><summary><span class="grow cut" title="${label}">${label}</span><span class="mu">${n}</span></summary><div>${body||`<p class="mu">Nothing here yet.</p>`}</div></details>`;
+const tg=(k,label,n,body,s)=>`<details class="tg" data-k="${esc(k)}" ${s?`data-s="${esc(s)}"`:""} ${isOpen(k)?"open":""}><summary>${editing?`<input type="checkbox" data-grp aria-label="Select group" ${n?"":"disabled"}>`:""}<span class="grow cut" title="${label}">${label}</span><span class="mu">${n}</span></summary><div>${body||`<p class="mu">Nothing here yet.</p>`}</div></details>`;
 /* playlist videos sit under their playlist title, single videos below a line */
-function group(items,k){const units=arrange(items),ones=units.filter(u=>!u.name).length,mixed=ones&&ones<units.length,hide=mixed&&db.hide?.[k];
+function group(items,k){const units=arrange(items),ones=units.filter(u=>!u.name).length,mixed=ones&&ones<units.length,hide=!editing&&mixed&&db.hide?.[k];
   return units.map(u=>u.name?tg(k+"/"+u.name,esc(u.name),u.items.length,u.items.map((x,i)=>row(x,false,x.v.n||i+1)).join(""),u.key):hide?"":row(u.items[0])).join("")+
-    (mixed?`<button class="sm ones" data-a="singles" data-id="${esc(k)}">${hide?"▸ Show":"▾ Hide"} single videos (${ones})</button>`:"")}
+    (mixed&&!editing?`<button class="sm ones" data-a="singles" data-id="${esc(k)}">${hide?"▸ Show":"▾ Hide"} single videos (${ones})</button>`:"")}
 const lab=c=>c==="General"?"Others":c;
 function render(){
   const q=queueOf("all"),done=db.playlists.flatMap(p=>p.archive.map(v=>({p,v}))).sort((a,b)=>b.v.at-a.v.at);
@@ -205,11 +210,13 @@ function render(){
   const tree=cats().map(c=>{const own=db.playlists.filter(p=>p.cat===c),all=queueOf("cat:"+c);
     return tg("c:"+c,esc(lab(c)),all.length,own.filter(p=>p.name!=="General").map(p=>sec("s:"+p.id,esc(p.name),p.id,queueOf(p.id))).join("")+group(all.filter(x=>x.p.name==="General"),"c:"+c),"cat:"+c)}).join("");
   const chs=[...new Set(q.map(x=>x.v.channel).filter(Boolean))].sort();
-  $("#side").innerHTML=`<div class="row"><b class="grow">Library</b><button class="ic" data-a="settings" aria-label="Settings">⚙</button><button class="ic" data-a="menu" aria-label="Hide">✕</button></div>`+
+  $("#side").innerHTML=`<div class="row"><b class="grow">Library</b><button class="chip ${editing?"on":""}" data-a="edit">${editing?"Done":"Edit"}</button><button class="ic" data-a="settings" aria-label="Settings">⚙</button><button class="ic" data-a="menu" aria-label="Hide">✕</button></div>`+
+  (editing?`<div class="row ebar"><label class="row grow"><input type="checkbox" id="selall" ${sel.size&&sel.size===everything().length?"checked":""}>Select all</label><span class="mu">${sel.size} selected</span><button class="sm" data-a="delsel" ${sel.size?"":"disabled"}>Delete</button></div>`:"")+
   sec("all","All videos","all",q)+
   tg("cats","Categories",cats().length,tree)+
   tg("chs","Channels",chs.length,chs.map(c=>sec("h:"+c,esc(c),"ch:"+c,queueOf("ch:"+c))).join(""))+
   tg("done","✓ Completed",done.length,done.map(x=>row(x,true)).join(""));
+  if(editing)$("#side").querySelectorAll("[data-grp]").forEach(c=>{const k=keysIn(c.closest("details")),n=k.filter(x=>sel.has(x)).length;c.checked=n>0&&n===k.length;c.indeterminate=n>0&&n<k.length});
   $("#title").textContent=item()?.title||"";
   const t=$("#target");if(!pl(t.value))t.value=pl(view)?view:"inbox";
   const pk=(id,l)=>`<button type="button" class="sub ${t.value===id?"on":""}" data-a="pick" data-id="${id}"><span>${t.value===id?"✓ ":""}${esc(l)}</span></button>`;
@@ -258,12 +265,12 @@ const dec=t=>new DOMParser().parseFromString(t,"text/html").documentElement.text
 const match=t=>t.toLowerCase().includes(br.q.trim().toLowerCase());
 function browse(){const t=br.tab;
   $("#browse").innerHTML=`<p class="row"><b class="grow cut">@${esc(br.h)}</b><button class="chip ${t==="videos"?"on":""}" data-a="videos">Videos</button><button class="chip ${t!=="videos"?"on":""}" data-a="lists">Playlists</button></p>`+
-  (t==="list"?`<p class="row"><button class="sm" data-a="lists">← Back</button><b class="grow cut">${esc(br.name)}</b><button class="sm" data-a="all">Tick all</button></p>`:"")+
+  (t==="list"?`<p class="row"><button class="sm" data-a="lists">← Back</button><b class="grow cut">${esc(br.name)}</b><span class="mu">${br.inside.length} videos</span><button class="sm" data-a="all">Tick all</button></p>`:"")+
   `<p class="row"><input id="find" class="grow" type="search" placeholder="${t==="lists"?"Search playlists":t==="list"?"Search in this playlist":"Search this channel"}" value="${esc(br.q)}">${t==="videos"?`<button data-a="search">Search</button>`:""}</p><div id="results"></div>`;
   results()}
 const shown=()=>(br.tab==="list"?br.inside:br.found||br.items).filter(v=>br.tab==="videos"&&br.found?true:match(v.title));
 function results(){
-  if(br.tab==="lists")$("#results").innerHTML=br.lists.filter(l=>match(l.title)).map(l=>`<div class="item"><img src="${esc(l.img)}" alt="" loading="lazy"><span class="grow">${esc(l.title)}</span><button class="sm" data-a="openlist" data-id="${esc(l.id)}">Open</button><button class="sm" data-a="import" data-id="${esc(l.id)}">Add all</button></div>`).join("")||`<p class="mu">No playlists found.</p>`;
+  if(br.tab==="lists")$("#results").innerHTML=br.lists.filter(l=>match(l.title)).map(l=>`<div class="item"><img src="${esc(l.img)}" alt="" loading="lazy"><span class="grow">${esc(l.title)}<br><span class="mu">${l.count??"?"} videos</span></span><button class="sm" data-a="openlist" data-id="${esc(l.id)}">Open</button><button class="sm" data-a="import" data-id="${esc(l.id)}">Add all</button></div>`).join("")||`<p class="mu">No playlists found.</p>`;
   else $("#results").innerHTML=(shown().map(v=>`<label class="item"><input type="checkbox" value="${esc(v.id)}" ${br.sel.has(v.id)?"checked":""}><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span>${esc(v.title)}</span></label>`).join("")||`<p class="mu">No videos found.</p>`)+
     (br.tab==="videos"&&br.next&&!br.found&&!br.q?`<button data-a="more">Show more</button>`:"");
   dest()}
@@ -285,6 +292,9 @@ $("#logofile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{con
   k.getContext("2d").drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,96,96);(db.logos||={})[logoFor]=k.toDataURL("image/png");save();render()}catch(x){say("That image could not be opened.")}e.target.value=""};
 $("#side").addEventListener("toggle",e=>{const d=e.target;if(!d.dataset.k)return;const o=new Set(db.open||["all"]);d.open?o.add(d.dataset.k):o.delete(d.dataset.k);db.open=[...o];save()},true);
 const acts={
+  edit:()=>{editing=!editing;sel.clear();render()},
+  delsel:async()=>{const n=sel.size;if(!n||!await sure(`Delete ${n} video${n>1?"s":""}?`))return;
+    change(`${n} deleted`,()=>{if(cur&&sel.has(cur.pl+"|"+cur.vid))stop();for(const p of db.playlists){const keep=v=>!sel.has(p.id+"|"+v.id);p.queue=p.queue.filter(keep);p.archive=p.archive.filter(keep)}sel.clear();editing=false})},
   opts:()=>{$("#opt").hidden=!$("#opt").hidden},
   cc:()=>{db.cc=!db.cc;save();labels();rebuild()},
   yc:()=>{yc=!yc;labels();rebuild();if(yc)toast("Use the gear icon inside the video to pick quality.")},
@@ -314,8 +324,8 @@ const acts={
   more:async()=>{const r=await page(br.up,br.next);br.items.push(...r.items);br.next=r.next;results()},
   videos:()=>{br.tab="videos";br.q="";br.found=null;browse()},
   search,
-  lists:async()=>{if(!br.lists){let a=[],t;do{const j=await yt("playlists",{part:"snippet",channelId:br.cid,maxResults:50,...(t&&{pageToken:t})});a.push(...j.items);t=j.nextPageToken}while(t);
-    br.lists=a.map(l=>({id:l.id,title:l.snippet.title,img:l.snippet.thumbnails?.medium?.url}))}br.tab="lists";br.q="";browse()},
+  lists:async()=>{if(!br.lists){let a=[],t;do{const j=await yt("playlists",{part:"snippet,contentDetails",channelId:br.cid,maxResults:50,...(t&&{pageToken:t})});a.push(...j.items);t=j.nextPageToken}while(t);
+    br.lists=a.map(l=>({id:l.id,title:l.snippet.title,count:l.contentDetails?.itemCount,img:l.snippet.thumbnails?.medium?.url}))}br.tab="lists";br.q="";browse()},
   openlist:async el=>{el.disabled=true;el.textContent="Loading…";br.inside=await whole(el.dataset.id);br.name=br.lists.find(l=>l.id===el.dataset.id).title;br.tab="list";br.q="";browse()},
   all:()=>{for(const v of shown())br.sel.set(v.id,v);results()},
   import:async el=>{el.disabled=true;el.textContent=add($("#target").value,await whole(el.dataset.id))+" added"},
@@ -334,7 +344,10 @@ document.addEventListener("click",async e=>{
   try{await acts[el.dataset.a](el,p,v)}catch(x){say(x.message)}
 });
 document.addEventListener("change",async e=>{const t=e.target;
-  if(t.id==="rate"){db.rate=+t.value;save();if(ready)P.setPlaybackRate(db.rate)}
+  if(t.id==="selall"){sel.clear();if(t.checked)everything().forEach(k=>sel.add(k));render()}
+  else if(t.hasAttribute("data-sel")||t.hasAttribute("data-grp")){const keys=t.hasAttribute("data-grp")?keysIn(t.closest("details")):[t.closest("[data-v]").dataset.p+"|"+t.closest("[data-v]").dataset.v];
+    keys.forEach(k=>t.checked?sel.add(k):sel.delete(k));render()}
+  else if(t.id==="rate"){db.rate=+t.value;save();if(ready)P.setPlaybackRate(db.rate)}
   else if(t.id==="seek"){if(ready)P.seekTo(P.getDuration()*t.value/100,true);t.blur()}
   else if(t.hasAttribute("data-move")){const r=t.closest("[data-v]"),p=pl(r.dataset.p),v=p.queue.find(x=>x.id===r.dataset.v),q=box(t.value);
     change("Moved",()=>{p.queue.splice(p.queue.indexOf(v),1);if(![...q.queue,...q.archive].some(x=>x.id===v.id))q.queue.push(v);if(cur?.vid===v.id&&cur.pl===p.id)cur.pl=q.id})}
@@ -361,7 +374,7 @@ const side=$("#side");let dg=null,dragged=false;
 const keyOf=el=>!el||el.closest('[data-k="done"]')?null:el.matches(".item[data-v]")?"v:"+el.dataset.v:el.dataset.s?.startsWith("list:")?el.dataset.s:null;
 const unitAt=t=>t?.closest(".item[data-v]")||(t?.closest("summary")?.parentElement);
 const unmark=()=>side.querySelectorAll(".before,.after").forEach(x=>x.classList.remove("before","after"));
-side.addEventListener("pointerdown",e=>{dragged=false;const el=unitAt(e.target);if(e.button||e.target.closest(".more")||!keyOf(el))return;
+side.addEventListener("pointerdown",e=>{dragged=false;const el=unitAt(e.target);if(editing||e.button||e.target.closest(".more")||!keyOf(el))return;
   dg={el,x:e.clientX,y:e.clientY,on:false,to:null};dg.timer=setTimeout(()=>{dg.on=dragged=true;el.classList.add("lift");navigator.vibrate?.(30)},350)});
 addEventListener("pointermove",e=>{if(!dg)return;if(!dg.on){if(Math.hypot(e.clientX-dg.x,e.clientY-dg.y)>8)drop(false);return}
   const box=side.getBoundingClientRect();if(e.clientY<box.top+60)side.scrollTop-=12;else if(e.clientY>box.bottom-60)side.scrollTop+=12;
