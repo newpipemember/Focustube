@@ -57,6 +57,12 @@ dialog[open]{animation:pop .25s cubic-bezier(.2,.9,.3,1.3)}dialog::backdrop{back
 #tick{width:56px;height:56px;margin:0 auto 12px;border-radius:50%;background:#1f8a4c;color:#fff;font-size:30px;display:grid;place-items:center;animation:pop .45s .1s cubic-bezier(.2,.9,.3,1.6) both}
 @keyframes pop{from{opacity:0;transform:translateY(16px) scale(.85)}}@keyframes fade{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){dialog[open],dialog::backdrop,#tick{animation:none}}
+.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#dlg{padding-block:0}#dlg .head,#dlg .foot{position:sticky;background:var(--bg);z-index:2}
+#dlg .head{top:0;padding:12px 0;border-bottom:1px solid var(--l)}
+#dlg .foot{bottom:0;padding:10px 0;margin-top:10px;border-top:1px solid var(--l);flex-wrap:nowrap}
+#go{background:#1f8a4c;border-color:#1f8a4c;color:#fff;border-radius:99px;padding:10px 20px;font-weight:700;white-space:nowrap}
+.chip{border-radius:99px;padding:5px 12px;font-size:14px}.edit{margin-top:8px;padding-top:8px;border-top:1px solid var(--l)}
 </style></head><body>
 <button id="menu" data-a="menu" aria-label="Show or hide playlists">☰</button>
 <main>
@@ -70,13 +76,14 @@ dialog[open]{animation:pop .25s cubic-bezier(.2,.9,.3,1.3)}dialog::backdrop{back
 <aside id="side"></aside>
 <button id="plus" data-a="add" aria-label="Add videos">+</button>
 <dialog id="dlg">
-<div class="row"><b class="grow">Add videos</b><button class="ic x" data-a="close" aria-label="Close">✕</button></div>
+<div class="row head"><b class="grow">Add videos</b><button class="ic x" data-a="close" aria-label="Close">✕</button></div>
 <p><textarea id="links" rows="3" placeholder="Paste YouTube video or playlist links, one per line"></textarea></p>
 <h3>Save to</h3><input type="hidden" id="target"><div id="pick"></div>
-<button class="wide" data-a="links">Add links</button>
+
 <h3>Channels</h3><div id="chans" class="chs"></div>
 <p class="row"><input id="newch" class="grow" placeholder="New channel link or @name"><button data-a="addch">Add channel</button></p>
 <input id="logofile" type="file" accept="image/*" hidden><div id="browse"></div>
+<div class="row foot"><span class="mu grow cut" id="dest"></span><button id="go" data-a="go">Add links</button></div>
 </dialog>
 <dialog id="set"><div class="row"><b class="grow">Settings</b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
 <p class="row"><input id="key" type="password" class="grow" placeholder="YouTube API key"><button data-a="key">Save key</button></p>
@@ -177,12 +184,12 @@ const open_=o=>$("#side").classList.toggle("open",o);
 const opts=sel=>(pl("inbox")?"":`<option value="inbox">No category</option>`)+db.playlists.map(p=>`<option value="${p.id}" ${p.id===sel?"selected":""}>${p.cat?esc(p.cat)+" › ":""}${esc(p.name)}</option>`).join("");
 const row=({p,v},done,num)=>`<div class="item" data-p="${p.id}" data-v="${v.id}">${num?`<span class="num">${num}</span>`:""}<img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" data-a="play" loading="lazy"><div class="grow t ${cur?.vid===v.id?"on":""}" data-a="play">${esc(v.title)}</div><details class="more"><summary aria-label="Video options">⋯</summary><div>${done?`<button data-a="restore">Watch again</button><button data-a="remove">Delete</button>`:`<button data-a="cut">✓ Completed</button><button data-a="up">Move up</button><select data-move aria-label="Move to category">${opts(p.id)}</select>`}</div></details></div>`;
 const isOpen=k=>(db.open||["all"]).includes(k);
-const tg=(k,label,n,body,s)=>`<details class="tg" data-k="${esc(k)}" ${s?`data-s="${esc(s)}"`:""} ${isOpen(k)?"open":""}><summary><span class="grow">${label}</span><span class="mu">${n}</span></summary><div>${body||`<p class="mu">Nothing here yet.</p>`}</div></details>`;
+const tg=(k,label,n,body,s)=>`<details class="tg" data-k="${esc(k)}" ${s?`data-s="${esc(s)}"`:""} ${isOpen(k)?"open":""}><summary><span class="grow cut" title="${label}">${label}</span><span class="mu">${n}</span></summary><div>${body||`<p class="mu">Nothing here yet.</p>`}</div></details>`;
 /* playlist videos sit under their playlist title, single videos below a line */
 function group(items,k){const lists=new Map(),one=[];
   for(const x of items)x.v.list?(lists.get(x.v.list)||lists.set(x.v.list,[]).get(x.v.list)).push(x):one.push(x);
   return[...lists].map(([name,l])=>tg(k+"/"+name,esc(name),l.length,l.map((x,i)=>row(x,false,x.v.n||i+1)).join(""),"list:"+name)).join("")+
-    (one.length?`${lists.size?`<div class="sep mu">Single videos</div>`:""}${one.map(x=>row(x)).join("")}`:"")}
+    (one.length?`${lists.size?`<div class="sep"></div>`:""}${one.map(x=>row(x)).join("")}`:"")}
 const lab=c=>c==="General"?"Others":c;
 function render(){
   const q=queueOf("all"),done=db.playlists.flatMap(p=>p.archive.map(v=>({p,v}))).sort((a,b)=>b.v.at-a.v.at);
@@ -199,14 +206,23 @@ function render(){
   const t=$("#target");if(!pl(t.value))t.value=pl(view)?view:"inbox";
   const pk=(id,l)=>`<button type="button" class="sub ${t.value===id?"on":""}" data-a="pick" data-id="${id}"><span>${t.value===id?"✓ ":""}${esc(l)}</span></button>`;
   const ed=(a,l,id="")=>`<button type="button" class="sm" data-a="${a}" data-id="${id}">${l}</button>`;
-  $("#pick").innerHTML=pk("inbox","No category")+cats().map(c=>{const own=db.playlists.filter(p=>p.cat===c),k="p:"+c;
-    return `<details class="tg" data-k="${esc(k)}" data-c="${esc(c)}" ${isOpen(k)||own.some(p=>p.id===t.value)?"open":""}><summary><span class="grow">${esc(lab(c))}</span></summary><div>${own.map(p=>`<div class="row"><span class="grow">${pk(p.id,p.name==="General"?lab(c):p.name)}</span>${ed("rename","Edit",p.id)}${ed("deltopic","Delete",p.id)}</div>`).join("")}<p class="row">${ed("newtopic","+ Sub category")}${ed("rencat","Rename category")}${ed("delcat","Delete category")}</p></div></details>`}).join("")+`<p>${ed("newcat","+ New category")}</p>`;
+  const chip=(id,l,a="pick",c="")=>`<button type="button" class="chip ${t.value===id?"on":""}" data-a="${a}" data-id="${esc(id)}" data-c="${esc(c)}" aria-pressed="${t.value===id}">${t.value===id?"✓ ":""}${esc(l)}</button>`;
+  const sel=pl(t.value);
+  $("#pick").innerHTML=`<p class="row">${chip("inbox","No category")}${ed("newcat","+ New category")}</p>`+cats().map(c=>{const own=db.playlists.filter(p=>p.cat===c),gen=own.find(p=>p.name==="General"),here=sel?.cat===c;
+    return `<div class="grp" data-c="${esc(c)}"><div class="row">${chip(gen?.id||"",lab(c),"pickcat",c)}<span class="mu">›</span>${own.filter(p=>p!==gen).map(p=>chip(p.id,p.name)).join("")}${ed("newtopic","+ Sub category")}</div>`+
+      (here?`<div class="row edit">${sel!==gen?ed("rename","Rename sub",sel.id)+ed("deltopic","Delete sub",sel.id):""}${ed("rencat","Rename category")}${ed("delcat","Delete category")}</div>`:"")+`</div>`}).join("");
+  dest();
   const lg=db.logos||{};
   $("#chans").innerHTML=db.channels.map(c=>`<div class="ch"><button class="logo" data-a="chan" data-id="${esc(c)}" aria-label="${esc(c)}">${lg[c]?`<img src="${esc(lg[c])}" alt="">`:esc(c[0].toUpperCase())}</button><div>${esc(c)}</div><details class="more"><summary>⋯</summary><div><button class="sm" data-a="chmove" data-id="${esc(c)}" data-d="-1" aria-label="Move left">←</button><button class="sm" data-a="chmove" data-id="${esc(c)}" data-d="1" aria-label="Move right">→</button><button class="sm" data-a="chlogo" data-id="${esc(c)}">Logo</button><button class="sm" data-a="chdel" data-id="${esc(c)}">Remove</button></div></details></div>`).join("");
   document.documentElement.classList.toggle("light",db.theme==="light");
 }
 
 /* adding */
+const ticked=()=>[...document.querySelectorAll("#browse input:checked")].map(i=>i.value);
+function dest(){const p=pl($("#target").value),n=ticked().length;
+  $("#dest").textContent="Save to: "+(!p||!p.cat?p&&p.id!=="inbox"?p.name:"No category":lab(p.cat)+(p.name==="General"?"":" › "+p.name));
+  $("#go").textContent=n?`Add ${n} video${n>1?"s":""}`:"Add links"}
+$("#dlg").addEventListener("change",dest);
 function add(id,vids){const p=box(id);if(!p)return 0;const have=new Set([...p.queue,...p.archive].map(v=>v.id));let n=0;
   for(const v of vids){const old=[...p.queue,...p.archive].find(x=>x.id===v.id);if(old&&v.list&&!old.list){old.list=v.list;old.n=v.n}}
   for(const v of vids)if(okId(v.id)&&!have.has(v.id)){have.add(v.id);p.queue.push({id:v.id,title:v.title||v.id,channel:v.channel||"",pos:0,dur:0,...(v.list&&{list:v.list,n:v.n})});n++}
@@ -230,8 +246,8 @@ async function addLinks(){
   $("#links").value=bad.join("\n");say(`${n} added.`+(bad.length?` ${bad.length} not added: ${err}`:""),n>0);
 }
 let br;
-function browse(){$("#browse").innerHTML=`<p class="row"><b class="grow">@${esc(br.h)}</b><button data-a="lists">Their playlists</button><button data-a="addsel">Add ticked</button></p>`+
-  br.items.map(v=>`<label class="item"><input type="checkbox" value="${esc(v.id)}"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span>${esc(v.title)}</span></label>`).join("")+(br.next?`<button data-a="more">Show more</button>`:"")}
+function browse(){$("#browse").innerHTML=`<p class="row"><b class="grow">@${esc(br.h)}</b><button data-a="lists">Their playlists</button></p>`+
+  br.items.map(v=>`<label class="item"><input type="checkbox" value="${esc(v.id)}"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span>${esc(v.title)}</span></label>`).join("")+(br.next?`<button data-a="more">Show more</button>`:"");dest()}
 async function channel(h){$("#browse").textContent="Loading…";
   const j=await yt("channels",{part:"contentDetails",forHandle:"@"+h});if(!j.items?.length)throw Error("Channel not found.");
   br={h,cid:j.items[0].id,up:j.items[0].contentDetails.relatedPlaylists.uploads};Object.assign(br,await page(br.up));browse()}
@@ -261,19 +277,22 @@ const acts={
   up:(el,p,v)=>{const a=p.queue,i=a.indexOf(v);for(let j=i-1;j>=0;j--)if(a[j].list===v.list){[a[j],a[i]]=[v,a[j]];save();render();break}},
   rename:async el=>{const p=box(el.dataset.id),n=await ask("Sub category name",p.name);if(n){p.name=n;save();render()}},
   deltopic:async el=>{const id=el.dataset.id;if(await sure("Delete this sub category and its videos?"))change("Deleted",()=>{if(cur?.pl===id)stop();db.playlists=db.playlists.filter(p=>p.id!==id)})},
-  newcat:async()=>{const n=await ask("Division name");if(n&&!cats().includes(n)){db.cats.push(n);save();render()}},
+  newcat:async()=>{const n=await ask("Division name");if(n&&!cats().includes(n)){db.cats.push(n);const t=topic(n,"General");db.playlists.push(t);$("#target").value=t.id;save();render()}},
   newtopic:async el=>{const c=el.closest("[data-c]").dataset.c,n=await ask("Subdivision name in "+c);if(n){const t=topic(c,n);db.playlists.push(t);$("#target").value=t.id;save();render()}},
   rencat:async el=>{const c=el.closest("[data-c]").dataset.c,n=await ask("Division name",c);if(n){db.cats=[...new Set(cats().map(x=>x===c?n:x))];db.playlists.forEach(p=>{if(p.cat===c)p.cat=n});save();render()}},
   delcat:async el=>{const c=el.closest("[data-c]").dataset.c;if(await sure(`Delete “${c}” with its subdivisions and videos?`))change("Division deleted",()=>{if(pl(cur?.pl)?.cat===c)stop();db.cats=db.cats.filter(x=>x!==c);db.playlists=db.playlists.filter(p=>p.cat!==c)})},
   filters:()=>{filters=!filters;render()},chip:el=>{ch=el.dataset.id;render()},
   settings:()=>$("#set").showModal(),closeset:()=>$("#set").close(),
-  links:addLinks,
   chan:el=>channel(el.dataset.id),
   more:async()=>{const r=await page(br.up,br.next);br.items.push(...r.items);br.next=r.next;browse()},
   lists:async()=>{let a=[],t;do{const j=await yt("playlists",{part:"snippet",channelId:br.cid,maxResults:50,...(t&&{pageToken:t})});a.push(...j.items);t=j.nextPageToken}while(t);
-    $("#browse").innerHTML=a.map(l=>`<div class="item"><img src="${esc(l.snippet.thumbnails?.medium?.url)}" alt="" loading="lazy"><span class="grow">${esc(l.snippet.title)}</span><button data-a="import" data-id="${esc(l.id)}">Add all</button></div>`).join("")||"No playlists on this channel."},
+    $("#browse").innerHTML=a.map(l=>`<div class="item"><img src="${esc(l.snippet.thumbnails?.medium?.url)}" alt="" loading="lazy"><span class="grow">${esc(l.snippet.title)}</span><button data-a="import" data-id="${esc(l.id)}">Add all</button></div>`).join("")||"No playlists on this channel.";dest()},
   import:async el=>{el.disabled=true;el.textContent=add($("#target").value,await whole(el.dataset.id))+" added"},
-  addsel:()=>{const ids=[...document.querySelectorAll("#browse input:checked")].map(i=>i.value);const n=add($("#target").value,br.items.filter(v=>ids.includes(v.id)));say(n+" added.",n>0)},
+  go:async()=>{const ids=ticked(),links=$("#links").value.trim();
+    if(!ids.length)return links?addLinks():say("Paste a link or tick some videos first.");
+    const n=add($("#target").value,br.items.filter(v=>ids.includes(v.id)));document.querySelectorAll("#browse input:checked").forEach(i=>i.checked=false);dest();
+    if(links)await addLinks();else say(n+" added.",n>0)},
+  pickcat:el=>{const c=el.dataset.c;let p=db.playlists.find(x=>x.cat===c&&x.name==="General");if(!p){p=topic(c,"General");db.playlists.push(p);save()}$("#target").value=p.id;render()},
   addch:()=>{let c=$("#newch").value.trim();try{c=decodeURIComponent(c)}catch(e){}c=c.replace(/^.*(@|youtube\.com\/)/,"").split(/[/?]/)[0];if(c&&!db.channels.includes(c)){db.channels.push(c);save();render();logos()}$("#newch").value=""},
   key:()=>{write(APIKEY,$("#key").value.trim());say("Key saved.",true)},
   export:()=>{remember();const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:"application/json"}));a.download="focus-backup.json";a.click()}
