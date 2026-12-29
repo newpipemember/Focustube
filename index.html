@@ -63,6 +63,11 @@ dialog[open]{animation:pop .25s cubic-bezier(.2,.9,.3,1.3)}dialog::backdrop{back
 #dlg .foot{bottom:0;padding:10px 0;margin-top:10px;border-top:1px solid var(--l);flex-wrap:nowrap}
 #go{background:#1f8a4c;border-color:#1f8a4c;color:#fff;border-radius:99px;padding:10px 20px;font-weight:700;white-space:nowrap}
 .chip{border-radius:99px;padding:5px 12px;font-size:14px}.edit{margin-top:8px;padding-top:8px;border-top:1px solid var(--l)}
+.more>div{position:fixed;z-index:20;flex-direction:column;flex-wrap:nowrap;gap:4px;width:190px;padding:6px;background:var(--s);border:1px solid var(--l);border-radius:10px;box-shadow:0 8px 24px #0006}
+.more[open]>div{display:flex}.more>div button,.more>div select{width:100%;max-width:none;text-align:left}
+aside .item,aside .tg>summary{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.lift{opacity:.5;background:var(--s)}.before{box-shadow:0 -3px 0 var(--a)}.after{box-shadow:0 3px 0 var(--a)}
+.ones{border:0;background:none;color:var(--m);margin:4px 0}#browse .item{align-items:center}#browse .item .grow,#browse .item span{flex:1;min-width:0}
 </style></head><body>
 <button id="menu" data-a="menu" aria-label="Show or hide playlists">☰</button>
 <main>
@@ -124,7 +129,11 @@ const box=id=>{let p=pl(id);if(!p&&id==="inbox")db.playlists.push(p={id,cat:"",n
 const cats=()=>[...new Set([...db.cats,...db.playlists.map(p=>p.cat)].filter(Boolean))];
 const item=()=>{const p=cur&&pl(cur.pl);return p&&[...p.queue,...p.archive].find(v=>v.id===cur.vid)};
 /* videos waiting in a scope: one topic or all, optionally one channel */
-const queueOf=s=>db.playlists.flatMap(p=>p.queue.map(v=>({p,v}))).filter(({p,v})=>s==="all"||s==="watched"||p.id===s||s==="cat:"+p.cat||s==="ch:"+v.channel||s==="list:"+v.list);
+/* playlists first by default; dragging saves a different order in db.order */
+function arrange(items){const rank=new Map((db.order||[]).map((k,i)=>[k,i])),r=k=>rank.get(k)??1e9,units=new Map();
+  for(const x of items){const key=x.v.list?"list:"+x.v.list:"v:"+x.v.id;(units.get(key)||units.set(key,{key,name:x.v.list,items:[]}).get(key)).items.push(x)}
+  return[...units.values()].sort((a,b)=>r(a.key)-r(b.key)||!a.name-!b.name).map(u=>(u.items.sort((a,b)=>r("v:"+a.v.id)-r("v:"+b.v.id)),u))}
+const queueOf=s=>arrange(db.playlists.flatMap(p=>p.queue.map(v=>({p,v}))).filter(({p,v})=>s==="all"||s==="watched"||p.id===s||s==="cat:"+p.cat||s==="ch:"+v.channel||s==="list:"+v.list)).flatMap(u=>u.items);
 function toast(m,undo){const t=$("#toast");t.firstChild.textContent=m;t.lastElementChild.hidden=!undo;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,7000)}
 function change(m,fn){snap=JSON.stringify(db);fn();save();render();toast(m,true)}
 
@@ -182,14 +191,13 @@ addEventListener("pagehide",remember);
 /* sidebar */
 const open_=o=>$("#side").classList.toggle("open",o);
 const opts=sel=>(pl("inbox")?"":`<option value="inbox">No category</option>`)+db.playlists.map(p=>`<option value="${p.id}" ${p.id===sel?"selected":""}>${p.cat?esc(p.cat)+" › ":""}${esc(p.name)}</option>`).join("");
-const row=({p,v},done,num)=>`<div class="item" data-p="${p.id}" data-v="${v.id}">${num?`<span class="num">${num}</span>`:""}<img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" data-a="play" loading="lazy"><div class="grow t ${cur?.vid===v.id?"on":""}" data-a="play">${esc(v.title)}</div><details class="more"><summary aria-label="Video options">⋯</summary><div>${done?`<button data-a="restore">Watch again</button><button data-a="remove">Delete</button>`:`<button data-a="cut">✓ Completed</button><button data-a="up">Move up</button><select data-move aria-label="Move to category">${opts(p.id)}</select>`}</div></details></div>`;
+const row=({p,v},done,num)=>`<div class="item" data-p="${p.id}" data-v="${v.id}">${num?`<span class="num">${num}</span>`:""}<img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" data-a="play" loading="lazy"><div class="grow t ${cur?.vid===v.id?"on":""}" data-a="play">${esc(v.title)}</div><details class="more"><summary aria-label="Video options">⋯</summary><div>${done?`<button data-a="restore">Watch again</button><button data-a="remove">Delete</button>`:`<button data-a="cut">✓ Completed</button><select data-move aria-label="Move to category">${opts(p.id)}</select>`}</div></details></div>`;
 const isOpen=k=>(db.open||["all"]).includes(k);
 const tg=(k,label,n,body,s)=>`<details class="tg" data-k="${esc(k)}" ${s?`data-s="${esc(s)}"`:""} ${isOpen(k)?"open":""}><summary><span class="grow cut" title="${label}">${label}</span><span class="mu">${n}</span></summary><div>${body||`<p class="mu">Nothing here yet.</p>`}</div></details>`;
 /* playlist videos sit under their playlist title, single videos below a line */
-function group(items,k){const lists=new Map(),one=[];
-  for(const x of items)x.v.list?(lists.get(x.v.list)||lists.set(x.v.list,[]).get(x.v.list)).push(x):one.push(x);
-  return[...lists].map(([name,l])=>tg(k+"/"+name,esc(name),l.length,l.map((x,i)=>row(x,false,x.v.n||i+1)).join(""),"list:"+name)).join("")+
-    (one.length?`${lists.size?`<div class="sep"></div>`:""}${one.map(x=>row(x)).join("")}`:"")}
+function group(items,k){const units=arrange(items),ones=units.filter(u=>!u.name).length,mixed=ones&&ones<units.length,hide=mixed&&db.hide?.[k];
+  return units.map(u=>u.name?tg(k+"/"+u.name,esc(u.name),u.items.length,u.items.map((x,i)=>row(x,false,x.v.n||i+1)).join(""),u.key):hide?"":row(u.items[0])).join("")+
+    (mixed?`<button class="sm ones" data-a="singles" data-id="${esc(k)}">${hide?"▸ Show":"▾ Hide"} single videos (${ones})</button>`:"")}
 const lab=c=>c==="General"?"Others":c;
 function render(){
   const q=queueOf("all"),done=db.playlists.flatMap(p=>p.archive.map(v=>({p,v}))).sort((a,b)=>b.v.at-a.v.at);
@@ -218,7 +226,7 @@ function render(){
 }
 
 /* adding */
-const ticked=()=>[...document.querySelectorAll("#browse input:checked")].map(i=>i.value);
+const ticked=()=>br?[...br.sel.values()]:[];
 function dest(){const p=pl($("#target").value),n=ticked().length;
   $("#dest").textContent="Save to: "+(!p||!p.cat?p&&p.id!=="inbox"?p.name:"No category":lab(p.cat)+(p.name==="General"?"":" › "+p.name));
   $("#go").textContent=n?`Add ${n} video${n>1?"s":""}`:"Add links"}
@@ -246,11 +254,30 @@ async function addLinks(){
   $("#links").value=bad.join("\n");say(`${n} added.`+(bad.length?` ${bad.length} not added: ${err}`:""),n>0);
 }
 let br;
-function browse(){$("#browse").innerHTML=`<p class="row"><b class="grow">@${esc(br.h)}</b><button data-a="lists">Their playlists</button></p>`+
-  br.items.map(v=>`<label class="item"><input type="checkbox" value="${esc(v.id)}"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span>${esc(v.title)}</span></label>`).join("")+(br.next?`<button data-a="more">Show more</button>`:"");dest()}
-async function channel(h){$("#browse").textContent="Loading…";
+const dec=t=>new DOMParser().parseFromString(t,"text/html").documentElement.textContent;
+const match=t=>t.toLowerCase().includes(br.q.trim().toLowerCase());
+function browse(){const t=br.tab;
+  $("#browse").innerHTML=`<p class="row"><b class="grow cut">@${esc(br.h)}</b><button class="chip ${t==="videos"?"on":""}" data-a="videos">Videos</button><button class="chip ${t!=="videos"?"on":""}" data-a="lists">Playlists</button></p>`+
+  (t==="list"?`<p class="row"><button class="sm" data-a="lists">← Back</button><b class="grow cut">${esc(br.name)}</b><button class="sm" data-a="all">Tick all</button></p>`:"")+
+  `<p class="row"><input id="find" class="grow" type="search" placeholder="${t==="lists"?"Search playlists":t==="list"?"Search in this playlist":"Search this channel"}" value="${esc(br.q)}">${t==="videos"?`<button data-a="search">Search</button>`:""}</p><div id="results"></div>`;
+  results()}
+const shown=()=>(br.tab==="list"?br.inside:br.found||br.items).filter(v=>br.tab==="videos"&&br.found?true:match(v.title));
+function results(){
+  if(br.tab==="lists")$("#results").innerHTML=br.lists.filter(l=>match(l.title)).map(l=>`<div class="item"><img src="${esc(l.img)}" alt="" loading="lazy"><span class="grow">${esc(l.title)}</span><button class="sm" data-a="openlist" data-id="${esc(l.id)}">Open</button><button class="sm" data-a="import" data-id="${esc(l.id)}">Add all</button></div>`).join("")||`<p class="mu">No playlists found.</p>`;
+  else $("#results").innerHTML=(shown().map(v=>`<label class="item"><input type="checkbox" value="${esc(v.id)}" ${br.sel.has(v.id)?"checked":""}><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy"><span>${esc(v.title)}</span></label>`).join("")||`<p class="mu">No videos found.</p>`)+
+    (br.tab==="videos"&&br.next&&!br.found&&!br.q?`<button data-a="more">Show more</button>`:"");
+  dest()}
+async function search(){const q=br.q.trim();if(!q){br.found=null;return results()}
+  $("#results").textContent="Searching…";const j=await yt("search",{part:"snippet",channelId:br.cid,q,type:"video",maxResults:50});
+  br.found=j.items.map(i=>({id:i.id.videoId,title:dec(i.snippet.title),channel:dec(i.snippet.channelTitle)}));results()}
+$("#browse").addEventListener("input",e=>{if(e.target.id!=="find")return;br.q=e.target.value;if(br.tab==="videos")br.found=null;results()});
+$("#browse").addEventListener("keydown",e=>{if(e.target.id==="find"&&e.key==="Enter"&&br.tab==="videos")search().catch(x=>say(x.message))});
+$("#browse").addEventListener("change",e=>{const c=e.target;if(c.type!=="checkbox")return;
+  c.checked?br.sel.set(c.value,shown().find(v=>v.id===c.value)):br.sel.delete(c.value)});
+async function channel(h){br=null;$("#browse").textContent="Loading…";
   const j=await yt("channels",{part:"contentDetails",forHandle:"@"+h});if(!j.items?.length)throw Error("Channel not found.");
-  br={h,cid:j.items[0].id,up:j.items[0].contentDetails.relatedPlaylists.uploads};Object.assign(br,await page(br.up));browse()}
+  const up=j.items[0].contentDetails.relatedPlaylists.uploads,first=await page(up);
+  br={h,cid:j.items[0].id,up,tab:"videos",q:"",found:null,sel:new Map(),...first};browse()}
 
 async function logos(){if(!read(APIKEY))return;for(const c of[...db.channels]){if(db.logos?.[c])continue;
   try{const j=await yt("channels",{part:"snippet",forHandle:"@"+c}),u=j.items?.[0]?.snippet.thumbnails.default.url;if(u){(db.logos||={})[c]=u;save();render()}}catch(e){return}}}
@@ -274,7 +301,7 @@ const acts={
   cut:(el,p,v)=>cur?.vid===v.id&&cur.pl===p.id?finish():change("Well done! Video completed",()=>watched(p,v)),
   restore:(el,p,v)=>change("Back in the queue",()=>{p.archive.splice(p.archive.indexOf(v),1);p.queue.push(v)}),
   remove:(el,p,v)=>change("Deleted",()=>{p.archive.splice(p.archive.indexOf(v),1);if(cur?.vid===v.id)stop()}),
-  up:(el,p,v)=>{const a=p.queue,i=a.indexOf(v);for(let j=i-1;j>=0;j--)if(a[j].list===v.list){[a[j],a[i]]=[v,a[j]];save();render();break}},
+  singles:el=>{(db.hide||={})[el.dataset.id]=!db.hide?.[el.dataset.id];save();render()},
   rename:async el=>{const p=box(el.dataset.id),n=await ask("Sub category name",p.name);if(n){p.name=n;save();render()}},
   deltopic:async el=>{const id=el.dataset.id;if(await sure("Delete this sub category and its videos?"))change("Deleted",()=>{if(cur?.pl===id)stop();db.playlists=db.playlists.filter(p=>p.id!==id)})},
   newcat:async()=>{const n=await ask("Division name");if(n&&!cats().includes(n)){db.cats.push(n);const t=topic(n,"General");db.playlists.push(t);$("#target").value=t.id;save();render()}},
@@ -284,13 +311,17 @@ const acts={
   filters:()=>{filters=!filters;render()},chip:el=>{ch=el.dataset.id;render()},
   settings:()=>$("#set").showModal(),closeset:()=>$("#set").close(),
   chan:el=>channel(el.dataset.id),
-  more:async()=>{const r=await page(br.up,br.next);br.items.push(...r.items);br.next=r.next;browse()},
-  lists:async()=>{let a=[],t;do{const j=await yt("playlists",{part:"snippet",channelId:br.cid,maxResults:50,...(t&&{pageToken:t})});a.push(...j.items);t=j.nextPageToken}while(t);
-    $("#browse").innerHTML=a.map(l=>`<div class="item"><img src="${esc(l.snippet.thumbnails?.medium?.url)}" alt="" loading="lazy"><span class="grow">${esc(l.snippet.title)}</span><button data-a="import" data-id="${esc(l.id)}">Add all</button></div>`).join("")||"No playlists on this channel.";dest()},
+  more:async()=>{const r=await page(br.up,br.next);br.items.push(...r.items);br.next=r.next;results()},
+  videos:()=>{br.tab="videos";br.q="";br.found=null;browse()},
+  search,
+  lists:async()=>{if(!br.lists){let a=[],t;do{const j=await yt("playlists",{part:"snippet",channelId:br.cid,maxResults:50,...(t&&{pageToken:t})});a.push(...j.items);t=j.nextPageToken}while(t);
+    br.lists=a.map(l=>({id:l.id,title:l.snippet.title,img:l.snippet.thumbnails?.medium?.url}))}br.tab="lists";br.q="";browse()},
+  openlist:async el=>{el.disabled=true;el.textContent="Loading…";br.inside=await whole(el.dataset.id);br.name=br.lists.find(l=>l.id===el.dataset.id).title;br.tab="list";br.q="";browse()},
+  all:()=>{for(const v of shown())br.sel.set(v.id,v);results()},
   import:async el=>{el.disabled=true;el.textContent=add($("#target").value,await whole(el.dataset.id))+" added"},
-  go:async()=>{const ids=ticked(),links=$("#links").value.trim();
-    if(!ids.length)return links?addLinks():say("Paste a link or tick some videos first.");
-    const n=add($("#target").value,br.items.filter(v=>ids.includes(v.id)));document.querySelectorAll("#browse input:checked").forEach(i=>i.checked=false);dest();
+  go:async()=>{const vids=ticked(),links=$("#links").value.trim();
+    if(!vids.length)return links?addLinks():say("Paste a link or tick some videos first.");
+    const n=add($("#target").value,vids);br.sel.clear();results();
     if(links)await addLinks();else say(n+" added.",n>0)},
   pickcat:el=>{const c=el.dataset.c;let p=db.playlists.find(x=>x.cat===c&&x.name==="General");if(!p){p=topic(c,"General");db.playlists.push(p);save()}$("#target").value=p.id;render()},
   addch:()=>{let c=$("#newch").value.trim();try{c=decodeURIComponent(c)}catch(e){}c=c.replace(/^.*(@|youtube\.com\/)/,"").split(/[/?]/)[0];if(c&&!db.channels.includes(c)){db.channels.push(c);save();render();logos()}$("#newch").value=""},
@@ -316,5 +347,37 @@ render();labels();
 let sx=null,sy;
 addEventListener("touchstart",e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});
 addEventListener("touchend",e=>{const t=e.changedTouches[0],dx=t.clientX-sx;if(Math.abs(dx)<60||Math.abs(t.clientY-sy)>50||e.target.id==="seek")return;if(dx>0&&sx<60)open_(true);else if(dx<0&&e.target.closest("#side"))open_(false)},{passive:true});
+/* ⋯ menus float over the page, so opening one never pushes the list around */
+const closeMenus=keep=>document.querySelectorAll("details.more[open]").forEach(d=>{if(d!==keep)d.open=false});
+document.addEventListener("toggle",e=>{const d=e.target;if(!d.matches?.("details.more")||!d.open)return;closeMenus(d);
+  const m=d.lastElementChild,a=d.firstElementChild.getBoundingClientRect();
+  m.style.left=Math.max(8,Math.min(a.right-m.offsetWidth,innerWidth-m.offsetWidth-8))+"px";
+  m.style.top=(a.bottom+m.offsetHeight+8>innerHeight?Math.max(8,a.top-m.offsetHeight):a.bottom)+"px"},true);
+addEventListener("pointerdown",e=>closeMenus(e.target.closest("details.more")),true);
+addEventListener("scroll",e=>{if(!e.target.closest?.("details.more"))closeMenus()},true);
+
+/* press and hold a video or playlist title, then drag it up or down */
+const side=$("#side");let dg=null,dragged=false;
+const keyOf=el=>!el||el.closest('[data-k="done"]')?null:el.matches(".item[data-v]")?"v:"+el.dataset.v:el.dataset.s?.startsWith("list:")?el.dataset.s:null;
+const unitAt=t=>t?.closest(".item[data-v]")||(t?.closest("summary")?.parentElement);
+const unmark=()=>side.querySelectorAll(".before,.after").forEach(x=>x.classList.remove("before","after"));
+side.addEventListener("pointerdown",e=>{dragged=false;const el=unitAt(e.target);if(e.button||e.target.closest(".more")||!keyOf(el))return;
+  dg={el,x:e.clientX,y:e.clientY,on:false,to:null};dg.timer=setTimeout(()=>{dg.on=dragged=true;el.classList.add("lift");navigator.vibrate?.(30)},350)});
+addEventListener("pointermove",e=>{if(!dg)return;if(!dg.on){if(Math.hypot(e.clientX-dg.x,e.clientY-dg.y)>8)drop(false);return}
+  const box=side.getBoundingClientRect();if(e.clientY<box.top+60)side.scrollTop-=12;else if(e.clientY>box.bottom-60)side.scrollTop+=12;
+  let t=document.elementFromPoint(e.clientX,e.clientY);while(t&&t.parentElement!==dg.el.parentElement)t=t.parentElement;
+  unmark();dg.to=null;if(!t||t===dg.el||!keyOf(t))return;
+  const r=t.getBoundingClientRect();dg.after=e.clientY>r.top+r.height/2;dg.to=t;t.classList.add(dg.after?"after":"before")});
+function drop(commit){if(!dg)return;const{el,to,after,on,timer}=dg;dg=null;clearTimeout(timer);el.classList.remove("lift");unmark();
+  if(commit&&on&&to)move(keyOf(el),keyOf(to),after)}
+function move(from,to,after){const all=db.playlists.flatMap(p=>p.queue.map(v=>({p,v})));
+  const full=arrange(all).flatMap(u=>u.name?[u.key,...u.items.map(x=>"v:"+x.v.id)]:[u.key]).filter(k=>k!==from);
+  full.splice(full.indexOf(to)+(after?1:0),0,from);db.order=full;save();render()}
+addEventListener("pointerup",()=>drop(true));addEventListener("pointercancel",()=>drop(false));
+side.addEventListener("touchmove",e=>{if(dg?.on)e.preventDefault()},{passive:false});
+side.addEventListener("contextmenu",e=>{if(keyOf(unitAt(e.target)))e.preventDefault()});
+side.addEventListener("dragstart",e=>e.preventDefault());
+side.addEventListener("click",e=>{if(dragged){dragged=false;e.preventDefault();e.stopPropagation()}},true);
+
 const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";document.head.appendChild(s);
 </script></body></html>
