@@ -113,17 +113,18 @@ aside .ic{width:40px;height:40px}aside .grip{width:26px}
 body.land:not(:has(aside.open)) #stage{position:fixed;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;z-index:9}body.land:not(:has(aside.open)) #fsbar{display:flex}}
 #stage{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #flash{position:absolute;top:50%;transform:translateY(-50%);z-index:3;padding:10px 18px;border-radius:99px;background:#000a;color:#fff;font-weight:700;pointer-events:none}
-#seek,#fsbar #fseek{-webkit-appearance:none;appearance:none;height:20px;cursor:pointer;background:var(--gaps,linear-gradient(#0000,#0000)) center/100% 6px no-repeat,linear-gradient(90deg,var(--a) var(--pct,0%),#8886 var(--pct,0%)) center/100% 4px no-repeat}
-#seek::-webkit-slider-thumb,#fseek::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border:0;border-radius:50%;background:var(--a)}
-#seek::-moz-range-thumb,#fseek::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--a)}
-#fsbar{flex-wrap:wrap;gap:8px;--bg:#000;background:linear-gradient(#0000,#0009);opacity:1}#fsbar.idle{opacity:0;pointer-events:none}
-#fsbar #fseek{order:-1;flex:0 0 100%;height:20px}#fsbar .ic,#fschapbtn{background:#0006;border:0;border-radius:99px;color:#fff;min-width:42px;height:42px;font-size:18px}
-#fschapbtn{font-size:13px;padding:0 14px;max-width:40%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#fsbar [data-a=shrink]{margin-left:auto}
+#fsbar.idle{opacity:0;pointer-events:none}
+#fschapbtn{background:none;border:0;color:#fff;font-size:13px;max-width:22%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #fsbar #fsvol{flex:0 0 90px;height:24px}@media(pointer:coarse){#fsvol,#vol,#mutebtn{display:none}}
 #fschap{position:absolute;left:12px;bottom:100%;width:min(360px,80vw);max-height:55vh;overflow:auto;background:#000d;border-radius:12px;padding:6px}
 #chap{width:100%;margin-top:8px}#chap summary{cursor:pointer;padding:8px 0}#chap>div{max-height:40vh;overflow:auto}
 .seg{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;padding:8px;border-radius:8px}.seg.on{background:#8883;box-shadow:inset 3px 0 0 var(--a)}
 #vol{width:80px}
+@media(min-width:701px) and (pointer:fine){
+main{height:auto;min-height:100dvh;justify-content:flex-start;padding-top:8px;padding-right:60px;padding-bottom:16px;gap:8px}
+body:not(:has(aside.open)) main{padding-left:60px}
+#stage:not(.full):not(:fullscreen),#bar{width:min(100%,calc((100dvh - 170px)*16/9))}
+}
 </style></head><body>
 <button id="menu" data-a="menu" aria-label="Show or hide playlists">☰</button>
 <main>
@@ -147,7 +148,7 @@ body.land:not(:has(aside.open)) #stage{position:fixed;inset:0;width:100%;height:
 <input id="logofile" type="file" accept="image/*" hidden><div id="browse"></div>
 <div class="row foot"><span class="mu grow cut" id="dest"></span><button id="go" data-a="go">Add links</button></div>
 </dialog>
-<dialog id="set"><div class="row"><b class="grow">Settings <span class="mu">version 19</span></b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
+<dialog id="set"><div class="row"><b class="grow">Settings <span class="mu">version 21</span></b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
 <p class="row"><input id="key" type="password" class="grow" placeholder="YouTube API key"><button data-a="key">Save key</button></p>
 <h3>Sync phone and PC</h3><p><input id="repo" class="wide" placeholder="username/private-repo-name" aria-label="Private repository"></p>
 <p class="row"><input id="tok" type="password" class="grow" placeholder="GitHub token (your password)" aria-label="GitHub token"><button data-a="connect">Log in</button><button data-a="logout">Log out</button></p><p class="mu" id="syncmsg">Not logged in.</p><p><label><input type="checkbox" id="toasts"> Show sync messages on screen</label></p>
