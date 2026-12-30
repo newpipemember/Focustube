@@ -187,6 +187,9 @@ html{-webkit-tap-highlight-color:transparent}
 main{justify-content:flex-start;gap:0;padding:56px 0 0}
 #stage:not(.full):not(:fullscreen){width:100%;height:calc(100dvh - 150px);min-height:240px;aspect-ratio:auto;border-radius:0}
 #bar{width:100%;padding:4px 16px 0}#bar .line{gap:12px}.ctl{margin-top:2px}#plus{top:8px;bottom:auto;width:40px;height:40px}}
+/* computer: keep the video at its normal 16:9 shape, black on the left and right */
+@media(min-width:701px) and (pointer:fine){
+#stage:not(.full):not(:fullscreen) iframe{left:50%;translate:-50%;width:min(100%,calc(max(240px,100dvh - 150px)*16/9))}}
 </style></head><body>
 <button id="menu" data-a="menu" aria-label="Show or hide playlists">☰</button>
 <main>
@@ -282,10 +285,11 @@ function load(v,auto){
   if(P)return P[auto?"loadVideoById":"cueVideoById"]({videoId:v.id,startSeconds:start});
   const f=document.createElement("iframe");f.id="yt";
   f.setAttribute("sandbox","allow-scripts allow-same-origin allow-presentation");f.allow="autoplay; encrypted-media; fullscreen";f.allowFullscreen=true;
-  f.src=`https://www.youtube.com/embed/${v.id}?enablejsapi=1&controls=${+yc}&cc_load_policy=${+!!db.cc}&color=white&disablekb=1&rel=0&playsinline=1&iv_load_policy=3&start=${start}&autoplay=${+auto}`;
-  $("#frame").replaceWith(f);ccForced=db.cc?v.id:null;
+  f.src=`https://www.youtube.com/embed/${v.id}?enablejsapi=1&controls=${+yc}&cc_load_policy=1&cc_lang_pref=bn&color=white&disablekb=1&rel=0&playsinline=1&iv_load_policy=3&start=${start}&autoplay=${+auto}`;
+  $("#frame").replaceWith(f);ccFor="";
   P=new YT.Player("yt",{events:{onReady:()=>{ready=true;P.setPlaybackRate(db.rate||1);const w=item();if(w&&(w.id!==v.id||Math.abs((w.pos||0)-start)>3))load(w,want)},
-    onStateChange:e=>{icon();if(e.data===1){wake();cover("");P.setPlaybackRate(db.rate||1);if(db.cc)captions()}if(e.data===0&&loaded()===cur?.vid)finish()},
+    onApiChange:()=>{if(!ccLoaded())return;db.cc?ccPick():captions()},
+    onStateChange:e=>{icon();if(e.data===1){wake();cover("");P.setPlaybackRate(db.rate||1);if(!db.cc){if(ccLoaded())captions()}else if(ccFor!==loaded()){ccFor=loaded();captions()}}if(e.data===0&&loaded()===cur?.vid)finish()},
     onError:()=>cover(`<div>This video can’t play here.</div><a href="https://youtu.be/${esc(cur?.vid)}" target="_blank" rel="noopener">Open on YouTube</a>`)}});
 }
 function remember(){const v=item();if(!v||loaded()!==v.id||![1,2].includes(state()))return;const t=P.getCurrentTime();if(Math.abs(t-(v.pos||0))<1)return;v.pos=t;v.dur=P.getDuration();v.seen=db.nowAt=Date.now();save()}
@@ -538,8 +542,8 @@ async function sync(){
       if(shared(merged)!==shared(db)){
         const old=item(),id=cur?.vid,pos=old?.pos||0;
         write(KEY+"-before-sync",JSON.stringify(db));db=merged;snap=null;write(KEY,JSON.stringify(db));
-        const playing=state()===1||state()===3;if(!playing)cur=db.now||null;
-        render();const v=item();if(!playing&&v&&(v.id!==id||Math.abs((v.pos||0)-pos)>2))load(v,false);
+        const playing=[1,2,3].includes(state());if(!playing)cur=db.now||null;
+        render();const v=item();if(!playing&&v&&v.id!==id)load(v,false);
         if(db.syncToast)toast("Updated from your other device");
       }
       cfg.sha=sha;agree(shared(remote));
@@ -570,17 +574,19 @@ addEventListener("keydown",e=>{if(e.key==="Escape")$("#ctx").hidden=true});
 function speed(d){const list=[...$("#rate").options].map(o=>+o.value).sort((a,b)=>a-b),now=list.indexOf(db.rate||1),
   r=list[Math.max(0,Math.min(list.length-1,(now<0?list.indexOf(1):now)+d))];db.rate=r;save();labels();if(ready)P.setPlaybackRate(r);
   const f=$("#flash");f.textContent=r+"×";f.style.left="12px";f.style.right="auto";f.hidden=false;clearTimeout(ft);ft=setTimeout(()=>f.hidden=true,700)}
-/* captions: pick a track in the running player. YouTube often hides auto-generated tracks from this list,
-   so after a CC click that finds none, rebuild the player once with captions forced on. */
-let ccAsked=false,ccForced=null,ccRun=0;
-function captions(){const run=++ccRun;if(!ready||!P.loadModule)return;
-  if(!db.cc){ccAsked=false;ccForced=null;P.setOption("captions","track",{});P.unloadModule("captions");return}
-  P.loadModule("captions");let tries=0;
-  (function pick(){if(run!==ccRun||!db.cc||!ready)return;const list=P.getOption?.("captions","tracklist")||[];
-    if(list.length){ccAsked=false;const t=list.find(t=>/^bn/.test(t.languageCode))||list.find(t=>/^en/.test(t.languageCode))||list[0];return P.setOption("captions","track",{languageCode:t.languageCode})}
-    if(![1,2].includes(state()))return; /* not started yet: tried again when it plays */
-    if(++tries<10)return setTimeout(pick,400);
-    if(ccAsked&&ccForced!==loaded()){ccAsked=false;toast("Loading captions from YouTube…");rebuild()}})()}
+/* captions: the player always starts with its caption module (cc_load_policy=1), so CC only loads or unloads
+   that module inside the running player. The player is never rebuilt for captions. */
+let ccFor="",ccTimer;
+const ccLoaded=()=>!!P.getOptions?.()?.includes("captions");
+function ccPick(tries=0){clearTimeout(ccTimer);if(!ready||!db.cc)return;
+  if(P.getOption?.("captions","track")?.languageCode)return; /* YouTube is already showing one: leave it alone */
+  const list=P.getOption?.("captions","tracklist")||[];
+  const t=list.find(t=>/^bn/.test(t.languageCode))||list.find(t=>/^en/.test(t.languageCode))||list[0];
+  if(t)P.setOption("captions","track",{languageCode:t.languageCode});
+  else if(tries<10)ccTimer=setTimeout(ccPick,500,tries+1)}
+function captions(){clearTimeout(ccTimer);if(!ready||!P.loadModule)return;
+  if(!db.cc)return void P.unloadModule("captions");
+  ccFor=loaded();P.loadModule("captions");ccTimer=setTimeout(ccPick,800)}
 /* computer: chapters sits beside the speed menu; phone: inside the arrow group */
 const pc=matchMedia("(pointer:fine) and (min-width:701px)");
 function placeChap(){const b=$("#chapbtn");pc.matches?$("#rate").before(b):$("#xt").prepend(b)}
@@ -614,7 +620,7 @@ const acts={
   delsel:async()=>{const n=sel.size;if(!n||!await sure(`Delete ${n} video${n>1?"s":""}?`))return;
     change(`${n} deleted`,()=>{if(cur&&sel.has(cur.pl+"|"+cur.vid))stop();for(const p of db.playlists){const keep=v=>!sel.has(p.id+"|"+v.id);p.queue=p.queue.filter(keep);p.archive=p.archive.filter(keep)}sel.clear();editing=false})},
   opts:()=>{$("#opt").hidden=!$("#opt").hidden},
-  cc:()=>{db.cc=!db.cc;ccAsked=db.cc;save();labels();captions()},
+  cc:()=>{db.cc=!db.cc;save();labels();captions()},
   menu:()=>open_(),add:()=>{$("#target").value=pl(view)?view:"inbox";render();$("#dlg").showModal();logos()},
   fold:()=>{db.open=[];save();render()},pick:el=>{$("#target").value=el.dataset.id;render()},
   chmove:el=>{const a=db.channels,i=a.indexOf(el.dataset.id),j=i+ +el.dataset.d;if(a[j]){[a[i],a[j]]=[a[j],a[i]];save();render()}},
