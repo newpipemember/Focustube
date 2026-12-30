@@ -134,16 +134,19 @@ body.land:not(:has(aside.open)) #stage{position:fixed;inset:0;width:100%;height:
 }
 @keyframes slidein{from{opacity:0;transform:translateX(16px)}}
 .ctl{display:flex;flex-wrap:nowrap;align-items:center;gap:8px}.ctl>*{flex:none}.ctl #time{flex:1;min-width:0;white-space:nowrap;font-variant-numeric:tabular-nums}
-@media(max-width:700px){.ctl{flex-wrap:wrap;gap:6px;justify-content:flex-start}.ctl #time{flex:0 0 100%;text-align:center}
-.ctl .ic{width:42px;height:42px}.ctl #pp{width:52px;height:52px;margin-right:auto}.ctl [data-a=opts]{order:1}
-.ctl [data-a=screen]{order:2;width:54px;height:48px;border-radius:14px;border:1px solid var(--l);background:var(--s);font-size:26px}}
+@media(max-width:700px){.ctl{flex-wrap:wrap;gap:4px;justify-content:flex-start}.ctl #time{flex:0 0 100%;text-align:center}
+.ctl .ic{width:38px;height:42px}.ctl #pp{width:46px;height:46px;margin-right:auto}.ctl .pill{padding:6px 2px}
+.ctl [data-a=screen]{width:46px;border-radius:12px;border:1px solid var(--l);background:var(--s);font-size:24px}}
+#chap{border:0;background:none;margin:0}#chap:not([open]){display:none}#chap>summary{display:none!important}
+#chap>div,#fschap{border-top:0}#chap>div::before{content:"Chapters";display:block;font-weight:700;font-size:16px;padding:4px 8px 10px}
+.seg{flex-direction:column;align-items:flex-start;gap:6px;padding:10px;line-height:1.35}.seg time,#fschap .seg time{min-width:0;padding:2px 8px;border-radius:6px;background:#3ea6ff22;color:#3ea6ff;font-size:12px;font-weight:700}
 </style></head><body>
 <button id="menu" data-a="menu" aria-label="Show or hide playlists">☰</button>
 <main>
 <div id="stage"><div id="frame"></div><div id="shield"></div><div id="cover"></div><button class="ic" id="exit" data-a="screen" aria-label="Exit full screen">✕</button><div id="flash" hidden></div><div id="fsbar"><div id="fschap" hidden></div><button class="ic" data-a="toggle" aria-label="Play or pause">⏯</button><button class="ic" data-a="mute" aria-label="Mute">🔊</button><input id="fsvol" class="vol" type="range" min="0" max="100" value="100" aria-label="Volume"><input id="fseek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek"><span id="fstime"></span><button class="ic" id="fschapbtn" data-a="fschaps" aria-label="Segments" title="Segments" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4v16M9 4v16M14 5l5 15"/></svg></button><button class="ic" data-a="shrink" aria-label="Exit full screen">⛶</button></div></div>
 <div id="bar"><div id="title"></div>
 <input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
-<div class="row ctl"><button class="ic" id="pp" data-a="toggle" aria-label="Play"></button><button class="ic" id="mutebtn" data-a="mute" aria-label="Mute">🔊</button><input id="vol" class="vol" type="range" min="0" max="100" value="100" aria-label="Volume"><span class="mu grow" id="time"></span><select id="rate" class="pill" aria-label="Speed" title="Speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select><button class="ic" id="done" data-a="done" aria-label="Completed" title="Completed"><span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button><button class="ic" data-a="next" aria-label="Next video" title="Next video"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 18l8.5-6L6 6zm10-12v12h2V6z"/></svg></button><button class="ic" data-a="screen" aria-label="Full screen" title="Full screen">⛶</button><button class="ic" data-a="opts" aria-label="More options" title="More options"><b>⋯</b></button></div>
+<div class="row ctl"><button class="ic" id="pp" data-a="toggle" aria-label="Play"></button><button class="ic" id="mutebtn" data-a="mute" aria-label="Mute">🔊</button><input id="vol" class="vol" type="range" min="0" max="100" value="100" aria-label="Volume"><span class="mu grow" id="time"></span><select id="rate" class="pill" aria-label="Speed" title="Speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select><button class="ic" id="chapbtn" data-a="chaps" aria-label="Chapters" title="Chapters" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button class="ic" data-a="next" aria-label="Next video" title="Next video"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 18l8.5-6L6 6zm10-12v12h2V6z"/></svg></button><button class="ic" data-a="screen" aria-label="Full screen" title="Full screen">⛶</button><button class="ic" data-a="opts" aria-label="More options" title="More options"><b>⋯</b></button><button class="ic" id="done" data-a="done" aria-label="Completed" title="Completed"><span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button></div>
 <details id="chap" hidden><summary>Segments</summary><div></div></details><div class="row" id="opt" hidden><button class="pill" data-a="cc" id="cc">Captions: off</button><button class="pill" data-a="yc" id="yc">Quality (YouTube controls)</button><button data-a="copy">Copy URL</button><button data-a="copy" data-t="1">Copy URL at current time</button><textarea id="note" rows="3" placeholder="Notes for this video" aria-label="Notes for this video"></textarea></div></div>
 </main>
 <aside id="side"></aside>
@@ -159,7 +162,7 @@ body.land:not(:has(aside.open)) #stage{position:fixed;inset:0;width:100%;height:
 <input id="logofile" type="file" accept="image/*" hidden><div id="browse"></div>
 <div class="row foot"><span class="mu grow cut" id="dest"></span><button id="go" data-a="go">Add links</button></div>
 </dialog>
-<dialog id="set"><div class="row"><b class="grow">Settings <span class="mu">version 25</span></b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
+<dialog id="set"><div class="row"><b class="grow">Settings <span class="mu">version 26</span></b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
 <p class="row"><input id="key" type="password" class="grow" placeholder="YouTube API key"><button data-a="key">Save key</button></p>
 <h3>Sync phone and PC</h3><p><input id="repo" class="wide" placeholder="username/private-repo-name" aria-label="Private repository"></p>
 <p class="row"><input id="tok" type="password" class="grow" placeholder="GitHub token (your password)" aria-label="GitHub token"><button data-a="connect">Log in</button><button data-a="logout">Log out</button></p><p class="mu" id="syncmsg">Not logged in.</p><p><label><input type="checkbox" id="toasts"> Show sync messages on screen</label></p>
@@ -280,13 +283,13 @@ const toSec=t=>t.split(":").reduce((a,x)=>a*60+ +x,0);
 function parseChapters(text){const out=[];for(const line of text.split("\n")){const m=/(?:(\d{1,2}):)?\d{1,2}:\d{2}/.exec(line);if(!m)continue;
   const t=toSec(m[0]),name=line.replace(m[0],"").replace(/^[\s\-–—:|()\[\].]+|[\s\-–—:|(\[]+$/g,"");
   if(out.length?t>out.at(-1).t:t===0)out.push({t,name:name||"Part "+(out.length+1)})}return out.length>1?out:[]}
-function chapters(){const v=item();if(!v){$("#chap").hidden=$("#fschapbtn").hidden=true;chDrawn="";return}
+function chapters(){const v=item();if(!v){$("#chap").hidden=$("#fschapbtn").hidden=$("#chapbtn").hidden=true;chDrawn="";return}
   if(!CHAP.has(v.id)){CHAP.set(v.id,[]);yt("videos",{part:"snippet",id:v.id}).then(j=>{CHAP.set(v.id,parseChapters(j.items?.[0]?.snippet.description||""));chDrawn=""}).catch(()=>CHAP.delete(v.id))}
   const list=CHAP.get(v.id)||[],live=ready&&loaded()===v.id,d=(live&&P.getDuration())||v.dur||0,now=(live&&P.getCurrentTime())||v.pos||0;
-  $("#chap").hidden=$("#fschapbtn").hidden=!list.length;if(!list.length)$("#fschap").hidden=true;
+  $("#chap").hidden=$("#fschapbtn").hidden=$("#chapbtn").hidden=!list.length;if(!list.length)$("#fschap").hidden=true;
   const key=v.id+":"+list.length+":"+Math.round(d);
   if(key!==chDrawn){chDrawn=key;
-    const html=list.map((c,i)=>{const end=list[i+1]?.t||d;return`<button class="seg" data-a="chapter" data-t="${c.t}"><time>${fmt(c.t)}${end?" – "+fmt(end):""}</time><span>${esc(c.name)}</span></button>`}).join("");
+    const html=list.map((c,i)=>{return`<button class="seg" data-a="chapter" data-t="${c.t}"><span>${esc(c.name)}</span><time>${fmt(c.t)}</time></button>`}).join("");
     $("#chap div").innerHTML=$("#fschap").innerHTML=html;$("#chap summary").innerHTML=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4v16M9 4v16M14 5l5 15"/></svg><b>Segments (${list.length})</b>`;
     const gaps=d&&list.length?"linear-gradient(90deg,#0000 0,"+list.slice(1).map(c=>{const x=(c.t/d*100).toFixed(2)+"%";return`#0000 calc(${x} - 1px),var(--bg) calc(${x} - 1px),var(--bg) calc(${x} + 2px),#0000 calc(${x} + 2px)`}).join()+",#0000 100%)":"";
     for(const el of[$("#seek"),$("#fseek")])gaps?el.style.setProperty("--gaps",gaps):el.style.removeProperty("--gaps")}
@@ -504,10 +507,11 @@ async function sync(){
 /* one side panel at a time; a click elsewhere or Esc closes it */
 $("#chap").addEventListener("toggle",()=>{if($("#chap").open)$("#opt").hidden=true});
 const closePanels=()=>{$("#chap").open=false;$("#opt").hidden=true};
-document.addEventListener("click",e=>{if(e.target.isConnected&&!e.target.closest("#chap,#opt,[data-a=opts],dialog,#toasts"))closePanels()},true);
+document.addEventListener("click",e=>{if(e.target.isConnected&&!e.target.closest("#chap,#opt,[data-a=opts],[data-a=chaps],dialog,#toasts"))closePanels()},true);
 document.addEventListener("click",e=>{if(e.target.closest("[data-a=opts]"))$("#chap").open=false});
 addEventListener("keydown",e=>{if(e.key==="Escape")closePanels()});
 const acts={
+  chaps:()=>{const c=$("#chap");c.open=!c.open;if(c.open){$("#opt").hidden=true;$("#chap .seg.on")?.scrollIntoView?.({block:"nearest"})}},
   mute:()=>{db.muted=!(db.muted||db.vol===0);if(!db.muted&&!db.vol)db.vol=100;save();sound()},
   fschaps:()=>{$("#fschap").hidden=!$("#fschap").hidden},
   chapter:el=>{const v=item();if(!v)return;const t=+el.dataset.t;$("#fschap").hidden=true;if(ready&&loaded()===v.id)P.seekTo(t,true);else{v.pos=t;save();load(v,true)}},
