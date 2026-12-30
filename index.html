@@ -270,7 +270,7 @@ $("#no").onclick=()=>$("#pop").close();
 const say=(m,tick)=>popup(m,{tick}),ask=(m,v="")=>popup(m,{input:v,cancel:true}),sure=m=>popup(m,{cancel:true});
 
 /* player */
-let P,ready=false,api=false,yc=false;
+let P,ready=false,api=false,yc=false,ccFor="",ccVid="",ccTimer;
 /* captions and controls are set when the player is created, so rebuild it at the same position */
 function rebuild(){$("#shield").hidden=yc;const v=item();if(!P||!ready||!v)return;remember();const on=state()===1;P.destroy();P=null;ready=false;$("#yt")?.remove();const d=document.createElement("div");d.id="frame";$("#shield").before(d);load(v,on)}
 function labels(){$("#cclang").value=db.ccLang||"en";$("#ccsize").value=String(db.ccSize||0);for(const el of document.querySelectorAll(".ccbtn")){el.classList.toggle("on",!!db.cc);el.setAttribute("aria-pressed",!!db.cc)}$("#rate").value=$("#frate").value=String(db.rate||1)}
@@ -281,6 +281,7 @@ function cover(h){$("#cover").classList.remove("peek");$("#cover").innerHTML=h||
 let want=false;
 function load(v,auto){
   want=auto;
+  if(v.id!==ccVid){ccVid=v.id;db.cc=false;ccFor="";clearTimeout(ccTimer);labels()}
   if(!api||(P&&!ready))return cover("Loading. Press Play in a moment.");
   const start=v.dur&&v.pos>v.dur-5?0:Math.floor(v.pos||0);cover("");
   if(P)return P[auto?"loadVideoById":"cueVideoById"]({videoId:v.id,startSeconds:start});
@@ -498,7 +499,7 @@ $("#logofile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{con
   k.getContext("2d").drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,96,96);(db.logos||={})[logoFor]=k.toDataURL("image/png");save();render()}catch(x){say("That image could not be opened.")}e.target.value=""};
 $("#side").addEventListener("toggle",e=>{const d=e.target;if(!d.dataset.k)return;const o=new Set(db.open||["all"]);d.open?o.add(d.dataset.k):o.delete(d.dataset.k);db.open=[...o];save()},true);
 /* sync: one JSON file in a private GitHub repository */
-const SK="focus-sync",LOCAL=["sw","open","compact","theme","hide","rate","syncToast","vol","muted","ccLang","ccSize"];
+const SK="focus-sync",LOCAL=["sw","open","compact","theme","hide","rate","syncToast","vol","muted","ccLang","ccSize","cc"];
 let cfg=null,busy=false;try{cfg=JSON.parse(read(SK))}catch(e){}
 const shared=d=>JSON.stringify(d,(k,v)=>LOCAL.includes(k)?undefined:v);
 const hash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h+":"+t.length};
@@ -577,21 +578,16 @@ function speed(d){const list=[...$("#rate").options].map(o=>+o.value).sort((a,b)
   const f=$("#flash");f.textContent=r+"×";f.style.left="12px";f.style.right="auto";f.hidden=false;clearTimeout(ft);ft=setTimeout(()=>f.hidden=true,700)}
 /* captions: the player always starts with its caption module (cc_load_policy=1), so CC only loads or unloads
    that module inside the running player. The player is never rebuilt for captions. */
-let ccFor="",ccTimer;
 const ccLoaded=()=>!!P.getOptions?.()?.includes("captions");
-function ccPick(tries=0){clearTimeout(ccTimer);if(!ready||!db.cc)return;
+function ccPick(){if(!ready||!db.cc||!P.setOption)return;
+  const want=db.ccLang||"en",code=want==="auto"?P.getOption?.("captions","tracklist")?.[0]?.languageCode:want;
   P.setOption("captions","fontSize",db.ccSize||0);
-  const want=db.ccLang||"en",now=P.getOption?.("captions","track"),list=P.getOption?.("captions","tracklist")||[];
-  const from=now?.languageCode||list[0]?.languageCode,retry=()=>{if(tries<10)ccTimer=setTimeout(ccPick,500,tries+1)};
-  if(want==="auto"){if(now?.languageCode&&!now.translationLanguage)return;return from?P.setOption("captions","track",{languageCode:from}):retry()}
-  const is=t=>t?.languageCode?.startsWith(want);
-  if(now?.translationLanguage?is(now.translationLanguage):is(now))return; /* already right */
-  const t=list.find(is);if(t)return P.setOption("captions","track",{languageCode:t.languageCode});
-  if(from&&(list.length||tries>3))return P.setOption("captions","track",{languageCode:from,translationLanguage:{languageCode:want,languageName:want==="bn"?"Bangla":"English"}});
-  retry()}
+  if(code&&P.getOption?.("captions","track")?.languageCode!==code)P.setOption("captions","track",{languageCode:code})}
 function captions(){clearTimeout(ccTimer);if(!ready||!P.loadModule)return;
   if(!db.cc)return void P.unloadModule("captions");
-  ccFor=loaded();P.loadModule("captions");ccTimer=setTimeout(ccPick,800)}
+  ccFor=loaded();P.loadModule("captions");
+  /* the module takes a moment to load, so ask a few times */
+  const waits=[300,900,2000];const next=()=>{if(!waits.length)return;ccTimer=setTimeout(()=>{ccPick();next()},waits.shift())};next()}
 /* computer: chapters sits beside the speed menu; phone: inside the arrow group */
 const pc=matchMedia("(pointer:fine) and (min-width:701px)");
 function placeChap(){const b=$("#chapbtn");pc.matches?$("#rate").before(b):$("#xt").prepend(b)}
@@ -728,11 +724,16 @@ side.addEventListener("pointerdown",e=>{dragged=false;const el=unitAt(e.target);
   if(e.target.closest(".grip")){e.preventDefault();lift()}else dg.timer=setTimeout(lift,350)});
 side.addEventListener("click",e=>{if(e.target.closest(".grip")){e.preventDefault();e.stopPropagation()}},true);
 addEventListener("pointermove",e=>{if(!dg)return;if(!dg.on){if(Math.hypot(e.clientX-dg.x,e.clientY-dg.y)>8)drop(false);return}
-  const box=side.getBoundingClientRect();if(e.clientY<box.top+60)side.scrollTop-=12;else if(e.clientY>box.bottom-60)side.scrollTop+=12;
-  let t=document.elementFromPoint(e.clientX,e.clientY);while(t&&t.parentElement!==dg.el.parentElement)t=t.parentElement;
-  unmark();dg.to=null;if(!t||t===dg.el||!keyOf(t))return;
-  const r=t.getBoundingClientRect();dg.after=e.clientY>r.top+r.height/2;dg.to=t;t.classList.add(dg.after?"after":"before")});
-function drop(commit){if(!dg)return;const{el,to,after,on,timer}=dg;dg=null;clearTimeout(timer);el.classList.remove("lift");unmark();
+  dg.py=e.clientY;if(!dg.raf)dg.raf=requestAnimationFrame(dragStep)});
+function dragStep(){if(!dg)return;const box=side.getBoundingClientRect(),head=side.querySelector(".shead").getBoundingClientRect().bottom,y=dg.py,edge=70;
+  const up=head+edge-y,down=y-(box.bottom-edge);
+  if(up>0)side.scrollTop-=Math.ceil(Math.min(up,edge)/5);else if(down>0)side.scrollTop+=Math.ceil(Math.min(down,edge)/5);
+  const list=[...dg.el.parentElement.children].filter(x=>x!==dg.el&&keyOf(x)),at=Math.max(head+1,Math.min(y,box.bottom-1));
+  const t=list.find(x=>x.getBoundingClientRect().bottom>at)||list.at(-1);
+  unmark();dg.to=null;
+  if(t){const r=t.getBoundingClientRect();dg.after=at>r.top+r.height/2;dg.to=t;t.classList.add(dg.after?"after":"before")}
+  dg.raf=requestAnimationFrame(dragStep)}
+function drop(commit){if(!dg)return;const{el,to,after,on,timer,raf}=dg;dg=null;cancelAnimationFrame(raf);clearTimeout(timer);el.classList.remove("lift");unmark();
   if(commit&&on&&to)move(keyOf(el),keyOf(to),after)}
 function move(from,to,after){const all=db.playlists.flatMap(p=>p.queue.map(v=>({p,v})));
   const full=arrange(all).flatMap(u=>u.name?[u.key,...u.items.map(x=>"v:"+x.v.id)]:[u.key]).filter(k=>k!==from);
