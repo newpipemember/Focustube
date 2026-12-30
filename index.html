@@ -216,6 +216,7 @@ main{justify-content:flex-start;gap:0;padding:56px 0 0}
 <p class="row"><input id="key" type="password" class="grow" placeholder="YouTube API key"><button data-a="key">Save key</button></p>
 <h3>Sync phone and PC</h3><p><input id="repo" class="wide" placeholder="username/private-repo-name" aria-label="Private repository"></p>
 <p class="row"><input id="tok" type="password" class="grow" placeholder="GitHub token (your password)" aria-label="GitHub token"><button data-a="connect">Log in</button><button data-a="logout">Log out</button></p><p class="mu" id="syncmsg">Not logged in.</p><p><label><input type="checkbox" id="toasts"> Show sync messages on screen</label></p>
+<h3>Captions</h3><p class="row"><label>Language <select id="cclang"><option value="en">English</option><option value="bn">বাংলা</option><option value="auto">Video’s own</option></select></label><label>Text size <select id="ccsize"><option value="-1">Small</option><option value="0">Normal</option><option value="1">Large</option><option value="2">Extra large</option><option value="3">Huge</option></select></label></p>
 <div class="row"><button data-a="theme">Light / dark</button><button data-a="export">Download backup</button><label>Restore <input id="file" type="file" accept=".json"></label></div></dialog>
 <dialog id="pop"><form method="dialog"><div id="tick" aria-hidden="true">✓</div><p id="msg"></p><input id="ans" autocomplete="off" aria-labelledby="msg"><div class="row"><button type="button" id="no">Cancel</button><button class="yes" value="ok">OK</button></div></form></dialog>
 <div id="toast" hidden><span></span> <button data-a="undo">Undo</button></div>
@@ -272,7 +273,7 @@ const say=(m,tick)=>popup(m,{tick}),ask=(m,v="")=>popup(m,{input:v,cancel:true})
 let P,ready=false,api=false,yc=false;
 /* captions and controls are set when the player is created, so rebuild it at the same position */
 function rebuild(){$("#shield").hidden=yc;const v=item();if(!P||!ready||!v)return;remember();const on=state()===1;P.destroy();P=null;ready=false;$("#yt")?.remove();const d=document.createElement("div");d.id="frame";$("#shield").before(d);load(v,on)}
-function labels(){for(const el of document.querySelectorAll(".ccbtn")){el.classList.toggle("on",!!db.cc);el.setAttribute("aria-pressed",!!db.cc)}$("#rate").value=$("#frate").value=String(db.rate||1)}
+function labels(){$("#cclang").value=db.ccLang||"en";$("#ccsize").value=String(db.ccSize||0);for(const el of document.querySelectorAll(".ccbtn")){el.classList.toggle("on",!!db.cc);el.setAttribute("aria-pressed",!!db.cc)}$("#rate").value=$("#frate").value=String(db.rate||1)}
 window.onYouTubeIframeAPIReady=()=>{api=true;const v=item();if(v&&!P)load(v,false)};
 const state=()=>ready?P.getPlayerState():-1;
 const loaded=()=>ready&&P.getVideoData?.().video_id;
@@ -285,7 +286,7 @@ function load(v,auto){
   if(P)return P[auto?"loadVideoById":"cueVideoById"]({videoId:v.id,startSeconds:start});
   const f=document.createElement("iframe");f.id="yt";
   f.setAttribute("sandbox","allow-scripts allow-same-origin allow-presentation");f.allow="autoplay; encrypted-media; fullscreen";f.allowFullscreen=true;
-  f.src=`https://www.youtube.com/embed/${v.id}?enablejsapi=1&controls=${+yc}&cc_load_policy=1&cc_lang_pref=bn&color=white&disablekb=1&rel=0&playsinline=1&iv_load_policy=3&start=${start}&autoplay=${+auto}`;
+  f.src=`https://www.youtube.com/embed/${v.id}?enablejsapi=1&controls=${+yc}&cc_load_policy=1${db.ccLang==="auto"?"":"&cc_lang_pref="+(db.ccLang||"en")}&color=white&disablekb=1&rel=0&playsinline=1&iv_load_policy=3&start=${start}&autoplay=${+auto}`;
   $("#frame").replaceWith(f);ccFor="";
   P=new YT.Player("yt",{events:{onReady:()=>{ready=true;P.setPlaybackRate(db.rate||1);const w=item();if(w&&(w.id!==v.id||Math.abs((w.pos||0)-start)>3))load(w,want)},
     onApiChange:()=>{if(!ccLoaded())return;db.cc?ccPick():captions()},
@@ -497,7 +498,7 @@ $("#logofile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{con
   k.getContext("2d").drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,96,96);(db.logos||={})[logoFor]=k.toDataURL("image/png");save();render()}catch(x){say("That image could not be opened.")}e.target.value=""};
 $("#side").addEventListener("toggle",e=>{const d=e.target;if(!d.dataset.k)return;const o=new Set(db.open||["all"]);d.open?o.add(d.dataset.k):o.delete(d.dataset.k);db.open=[...o];save()},true);
 /* sync: one JSON file in a private GitHub repository */
-const SK="focus-sync",LOCAL=["sw","open","compact","theme","hide","rate","syncToast","vol","muted"];
+const SK="focus-sync",LOCAL=["sw","open","compact","theme","hide","rate","syncToast","vol","muted","ccLang","ccSize"];
 let cfg=null,busy=false;try{cfg=JSON.parse(read(SK))}catch(e){}
 const shared=d=>JSON.stringify(d,(k,v)=>LOCAL.includes(k)?undefined:v);
 const hash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h+":"+t.length};
@@ -579,11 +580,15 @@ function speed(d){const list=[...$("#rate").options].map(o=>+o.value).sort((a,b)
 let ccFor="",ccTimer;
 const ccLoaded=()=>!!P.getOptions?.()?.includes("captions");
 function ccPick(tries=0){clearTimeout(ccTimer);if(!ready||!db.cc)return;
-  if(P.getOption?.("captions","track")?.languageCode)return; /* YouTube is already showing one: leave it alone */
-  const list=P.getOption?.("captions","tracklist")||[];
-  const t=list.find(t=>/^bn/.test(t.languageCode))||list.find(t=>/^en/.test(t.languageCode))||list[0];
-  if(t)P.setOption("captions","track",{languageCode:t.languageCode});
-  else if(tries<10)ccTimer=setTimeout(ccPick,500,tries+1)}
+  P.setOption("captions","fontSize",db.ccSize||0);
+  const want=db.ccLang||"en",now=P.getOption?.("captions","track"),list=P.getOption?.("captions","tracklist")||[];
+  const from=now?.languageCode||list[0]?.languageCode,retry=()=>{if(tries<10)ccTimer=setTimeout(ccPick,500,tries+1)};
+  if(want==="auto"){if(now?.languageCode&&!now.translationLanguage)return;return from?P.setOption("captions","track",{languageCode:from}):retry()}
+  const is=t=>t?.languageCode?.startsWith(want);
+  if(now?.translationLanguage?is(now.translationLanguage):is(now))return; /* already right */
+  const t=list.find(is);if(t)return P.setOption("captions","track",{languageCode:t.languageCode});
+  if(from&&(list.length||tries>3))return P.setOption("captions","track",{languageCode:from,translationLanguage:{languageCode:want,languageName:want==="bn"?"Bangla":"English"}});
+  retry()}
 function captions(){clearTimeout(ccTimer);if(!ready||!P.loadModule)return;
   if(!db.cc)return void P.unloadModule("captions");
   ccFor=loaded();P.loadModule("captions");ccTimer=setTimeout(ccPick,800)}
@@ -697,6 +702,8 @@ rz.ondblclick=()=>{setW(360);save()};
 rz.onkeydown=e=>{const d={ArrowLeft:-20,ArrowRight:20}[e.key];if(d){e.preventDefault();e.stopPropagation();setW((db.sw||360)+d);save()}};
 $("#repo").value=cfg?.repo||"";setInterval(()=>{if(document.hidden||!cfg)return;const dirty=hash(shared(db))!==cfg.hash;
   if(Date.now()-last>(dirty&&state()!==1?4000:14000))sync()},2000);
+for(const[id,key]of[["cclang","ccLang"],["ccsize","ccSize"]])$("#"+id).addEventListener("change",e=>{db[key]=key==="ccSize"?+e.target.value:e.target.value;save();ccPick()});
+document.addEventListener("click",e=>{if(e.target.closest("[data-a=settings]"))labels()},true);
 $("#toasts").checked=!!db.syncToast;$("#toasts").onchange=e=>{db.syncToast=e.target.checked;save()};
 document.addEventListener("visibilitychange",sync);sync();
 let sx=null,sy;
