@@ -106,8 +106,7 @@ aside .ic{width:40px;height:40px}aside .grip{width:26px}
 @keyframes dim{to{opacity:.45}}
 #fsbar{display:none;position:absolute;left:0;right:0;bottom:0;z-index:3;gap:10px;align-items:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:linear-gradient(#0000,#000c);color:#fff;font-size:13px;transition:opacity .3s}
 #fsbar.idle{opacity:.3}#fsbar input{flex:1;min-width:0;height:32px;accent-color:var(--a)}#fsbar .ic{flex:none;color:#fff;font-size:22px}
-@media(max-width:700px){.ctl::after{content:"";flex-basis:100%;order:1}.ctl [data-a=opts]{order:2}
-.ctl [data-a=screen]{order:3;margin-left:auto;width:64px;height:52px;border-radius:14px;border:1px solid var(--l);background:var(--s);font-size:28px}}
+
 #stage.full #exit,#stage:fullscreen #exit{display:none}#stage.full #fsbar,#stage:fullscreen #fsbar{display:flex}
 @media(pointer:coarse){
 body.land:not(:has(aside.open)) #stage{position:fixed;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;z-index:9}body.land:not(:has(aside.open)) #fsbar{display:flex}}
@@ -126,14 +125,25 @@ body.land:not(:has(aside.open)) #stage{position:fixed;inset:0;width:100%;height:
 #chap summary svg{flex:none;color:var(--a)}#chap summary b{white-space:nowrap}#chapnow{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--m);font-size:13px}
 #chap summary::after{content:"▾";color:var(--m)}#chap[open] summary::after{content:"▴"}#chap>div{padding:4px 6px 6px;border-top:1px solid var(--l)}
 .seg{display:flex;gap:10px;align-items:flex-start}.seg time{flex:none;min-width:96px;font-size:12px;color:var(--a);font-variant-numeric:tabular-nums;padding-top:2px}#fschap .seg time{color:#cde5d4}
+#stage,#bar,#chap{flex-shrink:0}#fschap{left:auto;right:12px}
+#chap summary::after{margin-left:auto}
+@media(max-width:899px){main{overflow-y:auto}}
+@media(min-width:900px) and (pointer:fine){
+#chap[open]>div,#opt:not([hidden]){position:fixed;right:16px;top:64px;z-index:4;box-sizing:border-box;width:clamp(260px,calc((100vw - min(1200px,(100dvh - 240px)*16/9))/2 - 28px),360px);max-height:calc(100dvh - 160px);overflow-y:auto;padding:10px;background:var(--s);border:1px solid var(--l);border-radius:16px;box-shadow:0 12px 32px #0005;animation:slidein .2s ease-out}
+#opt:not([hidden]){display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:8px}
+}
+@keyframes slidein{from{opacity:0;transform:translateX(16px)}}
+.ctl{display:flex;flex-wrap:nowrap;align-items:center;gap:8px}.ctl>*{flex:none}.ctl #time{flex:1;min-width:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.ctl{flex-wrap:wrap;gap:6px;justify-content:flex-start}.ctl #time{flex:0 0 100%;text-align:center}
+.ctl .ic{width:42px;height:42px}.ctl #pp{width:52px;height:52px;margin-right:auto}.ctl [data-a=opts]{order:1}
+.ctl [data-a=screen]{order:2;width:54px;height:48px;border-radius:14px;border:1px solid var(--l);background:var(--s);font-size:26px}}
 </style></head><body>
 <button id="menu" data-a="menu" aria-label="Show or hide playlists">☰</button>
 <main>
-<div id="stage"><div id="frame"></div><div id="shield"></div><div id="cover"></div><button class="ic" id="exit" data-a="screen" aria-label="Exit full screen">✕</button><div id="flash" hidden></div><div id="fsbar"><div id="fschap" hidden></div><button class="ic" data-a="toggle" aria-label="Play or pause">⏯</button><button class="ic" data-a="mute" aria-label="Mute">🔊</button><input id="fsvol" class="vol" type="range" min="0" max="100" value="100" aria-label="Volume"><input id="fseek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek"><span id="fstime"></span><button id="fschapbtn" data-a="fschaps" hidden></button><button class="ic" data-a="shrink" aria-label="Exit full screen">⛶</button></div></div>
+<div id="stage"><div id="frame"></div><div id="shield"></div><div id="cover"></div><button class="ic" id="exit" data-a="screen" aria-label="Exit full screen">✕</button><div id="flash" hidden></div><div id="fsbar"><div id="fschap" hidden></div><button class="ic" data-a="toggle" aria-label="Play or pause">⏯</button><button class="ic" data-a="mute" aria-label="Mute">🔊</button><input id="fsvol" class="vol" type="range" min="0" max="100" value="100" aria-label="Volume"><input id="fseek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek"><span id="fstime"></span><button class="ic" id="fschapbtn" data-a="fschaps" aria-label="Segments" title="Segments" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4v16M9 4v16M14 5l5 15"/></svg></button><button class="ic" data-a="shrink" aria-label="Exit full screen">⛶</button></div></div>
 <div id="bar"><div id="title"></div>
 <input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
-<div class="row ctl"><button class="ic skip" data-a="skip" data-d="-10" aria-label="Back 10 seconds">−10</button><button class="ic" id="pp" data-a="toggle" aria-label="Play"></button><span class="mu grow" id="time"></span>
-<button class="ic skip" data-a="skip" data-d="10" aria-label="Forward 10 seconds">+10</button><button class="ic" id="mutebtn" data-a="mute" aria-label="Mute">🔊</button><input id="vol" class="vol" type="range" min="0" max="100" value="100" aria-label="Volume"><select id="rate" class="pill" aria-label="Speed" title="Speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select><button class="ic" id="done" data-a="done" aria-label="Completed" title="Completed"><span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button><button class="ic" data-a="next" aria-label="Next video" title="Next video"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 18l8.5-6L6 6zm10-12v12h2V6z"/></svg></button><button class="ic" data-a="screen" aria-label="Full screen" title="Full screen">⛶</button><button class="ic" data-a="opts" aria-label="More options" title="More options"><b>⋯</b></button></div>
+<div class="row ctl"><button class="ic" id="pp" data-a="toggle" aria-label="Play"></button><button class="ic" id="mutebtn" data-a="mute" aria-label="Mute">🔊</button><input id="vol" class="vol" type="range" min="0" max="100" value="100" aria-label="Volume"><span class="mu grow" id="time"></span><select id="rate" class="pill" aria-label="Speed" title="Speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select><button class="ic" id="done" data-a="done" aria-label="Completed" title="Completed"><span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button><button class="ic" data-a="next" aria-label="Next video" title="Next video"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 18l8.5-6L6 6zm10-12v12h2V6z"/></svg></button><button class="ic" data-a="screen" aria-label="Full screen" title="Full screen">⛶</button><button class="ic" data-a="opts" aria-label="More options" title="More options"><b>⋯</b></button></div>
 <details id="chap" hidden><summary>Segments</summary><div></div></details><div class="row" id="opt" hidden><button class="pill" data-a="cc" id="cc">Captions: off</button><button class="pill" data-a="yc" id="yc">Quality (YouTube controls)</button><button data-a="copy">Copy URL</button><button data-a="copy" data-t="1">Copy URL at current time</button><textarea id="note" rows="3" placeholder="Notes for this video" aria-label="Notes for this video"></textarea></div></div>
 </main>
 <aside id="side"></aside>
@@ -149,7 +159,7 @@ body.land:not(:has(aside.open)) #stage{position:fixed;inset:0;width:100%;height:
 <input id="logofile" type="file" accept="image/*" hidden><div id="browse"></div>
 <div class="row foot"><span class="mu grow cut" id="dest"></span><button id="go" data-a="go">Add links</button></div>
 </dialog>
-<dialog id="set"><div class="row"><b class="grow">Settings <span class="mu">version 23</span></b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
+<dialog id="set"><div class="row"><b class="grow">Settings <span class="mu">version 25</span></b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
 <p class="row"><input id="key" type="password" class="grow" placeholder="YouTube API key"><button data-a="key">Save key</button></p>
 <h3>Sync phone and PC</h3><p><input id="repo" class="wide" placeholder="username/private-repo-name" aria-label="Private repository"></p>
 <p class="row"><input id="tok" type="password" class="grow" placeholder="GitHub token (your password)" aria-label="GitHub token"><button data-a="connect">Log in</button><button data-a="logout">Log out</button></p><p class="mu" id="syncmsg">Not logged in.</p><p><label><input type="checkbox" id="toasts"> Show sync messages on screen</label></p>
@@ -277,12 +287,12 @@ function chapters(){const v=item();if(!v){$("#chap").hidden=$("#fschapbtn").hidd
   const key=v.id+":"+list.length+":"+Math.round(d);
   if(key!==chDrawn){chDrawn=key;
     const html=list.map((c,i)=>{const end=list[i+1]?.t||d;return`<button class="seg" data-a="chapter" data-t="${c.t}"><time>${fmt(c.t)}${end?" – "+fmt(end):""}</time><span>${esc(c.name)}</span></button>`}).join("");
-    $("#chap div").innerHTML=$("#fschap").innerHTML=html;$("#chap summary").innerHTML=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4v16M9 4v16M14 5l5 15"/></svg><b>Segments (${list.length})</b><span id="chapnow"></span>`;
+    $("#chap div").innerHTML=$("#fschap").innerHTML=html;$("#chap summary").innerHTML=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4v16M9 4v16M14 5l5 15"/></svg><b>Segments (${list.length})</b>`;
     const gaps=d&&list.length?"linear-gradient(90deg,#0000 0,"+list.slice(1).map(c=>{const x=(c.t/d*100).toFixed(2)+"%";return`#0000 calc(${x} - 1px),var(--bg) calc(${x} - 1px),var(--bg) calc(${x} + 2px),#0000 calc(${x} + 2px)`}).join()+",#0000 100%)":"";
     for(const el of[$("#seek"),$("#fseek")])gaps?el.style.setProperty("--gaps",gaps):el.style.removeProperty("--gaps")}
   const cur_=list.reduce((n,c,i)=>now>=c.t?i:n,0);
   for(const box of[$("#chap div"),$("#fschap")])[...box.children].forEach((b,i)=>b.classList.toggle("on",i===cur_));
-  if(list.length){$("#fschapbtn").textContent=list[cur_].name+" ›";if($("#chapnow"))$("#chapnow").textContent=list[cur_].name}}
+  }
 function sound(){const vol=db.vol??100,off=db.muted||!vol;for(const el of document.querySelectorAll(".vol"))el.value=db.muted?0:vol;
   $("#mutebtn").textContent=$("#fsbar [data-a=mute]").textContent=off?"🔇":"🔊";
   if(ready&&P.setVolume){P.setVolume(vol);db.muted?P.mute():P.unMute()}}
@@ -491,6 +501,12 @@ async function sync(){
     note("Synced at "+new Date().toLocaleTimeString());
   }catch(e){note("Not synced: "+e.message);if(db.syncToast)toast("Not synced: "+e.message)}finally{busy=false}
 }
+/* one side panel at a time; a click elsewhere or Esc closes it */
+$("#chap").addEventListener("toggle",()=>{if($("#chap").open)$("#opt").hidden=true});
+const closePanels=()=>{$("#chap").open=false;$("#opt").hidden=true};
+document.addEventListener("click",e=>{if(e.target.isConnected&&!e.target.closest("#chap,#opt,[data-a=opts],dialog,#toasts"))closePanels()},true);
+document.addEventListener("click",e=>{if(e.target.closest("[data-a=opts]"))$("#chap").open=false});
+addEventListener("keydown",e=>{if(e.key==="Escape")closePanels()});
 const acts={
   mute:()=>{db.muted=!(db.muted||db.vol===0);if(!db.muted&&!db.vol)db.vol=100;save();sound()},
   fschaps:()=>{$("#fschap").hidden=!$("#fschap").hidden},
