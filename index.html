@@ -104,10 +104,16 @@ aside .ic{width:40px;height:40px}aside .grip{width:26px}
 #cover.peek{background:transparent;justify-content:flex-end;padding:0 8px 10px}
 .pause{padding:5px 14px;border-radius:99px;font-size:13px;color:#fff;background:#0007;backdrop-filter:blur(4px);animation:dim .6s 2.5s forwards}
 @keyframes dim{to{opacity:.45}}
+#fsbar{display:none;position:absolute;left:0;right:0;bottom:0;z-index:3;gap:10px;align-items:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:linear-gradient(#0000,#000c);color:#fff;font-size:13px;transition:opacity .3s}
+#fsbar.idle{opacity:.3}#fsbar input{flex:1;min-width:0;height:32px;accent-color:var(--a)}#fsbar .ic{flex:none;color:#fff;font-size:22px}
+@media(max-width:700px){.ctl::after{content:"";flex-basis:100%;order:1}.ctl [data-a=opts]{order:2}
+.ctl [data-a=screen]{order:3;margin-left:auto;width:64px;height:52px;border-radius:14px;border:1px solid var(--l);background:var(--s);font-size:28px}}
+@media(pointer:coarse){#stage.full #exit,#stage:fullscreen #exit{display:none}#stage.full #fsbar,#stage:fullscreen #fsbar{display:flex}
+body.land:not(:has(aside.open)) #stage{position:fixed;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;z-index:9}body.land:not(:has(aside.open)) #fsbar{display:flex}}
 </style></head><body>
 <button id="menu" data-a="menu" aria-label="Show or hide playlists">☰</button>
 <main>
-<div id="stage"><div id="frame"></div><div id="shield"></div><div id="cover"></div><button class="ic" id="exit" data-a="screen" aria-label="Exit full screen">✕</button></div>
+<div id="stage"><div id="frame"></div><div id="shield"></div><div id="cover"></div><button class="ic" id="exit" data-a="screen" aria-label="Exit full screen">✕</button><div id="fsbar"><button class="ic" data-a="toggle" aria-label="Play or pause">⏯</button><input id="fseek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek"><span id="fstime"></span><button class="ic" data-a="shrink" aria-label="Exit full screen">⛶</button></div></div>
 <div id="bar"><div id="title"></div>
 <input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
 <div class="row ctl"><button class="ic skip" data-a="skip" data-d="-10" aria-label="Back 10 seconds">−10</button><button class="ic" id="pp" data-a="toggle" aria-label="Play"></button><span class="mu grow" id="time"></span>
@@ -127,7 +133,7 @@ aside .ic{width:40px;height:40px}aside .grip{width:26px}
 <input id="logofile" type="file" accept="image/*" hidden><div id="browse"></div>
 <div class="row foot"><span class="mu grow cut" id="dest"></span><button id="go" data-a="go">Add links</button></div>
 </dialog>
-<dialog id="set"><div class="row"><b class="grow">Settings <span class="mu">version 14</span></b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
+<dialog id="set"><div class="row"><b class="grow">Settings <span class="mu">version 15</span></b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
 <p class="row"><input id="key" type="password" class="grow" placeholder="YouTube API key"><button data-a="key">Save key</button></p>
 <h3>Sync phone and PC</h3><p><input id="repo" class="wide" placeholder="username/private-repo-name" aria-label="Private repository"></p>
 <p class="row"><input id="tok" type="password" class="grow" placeholder="GitHub token (your password)" aria-label="GitHub token"><button data-a="connect">Log in</button><button data-a="logout">Log out</button></p><p class="mu" id="syncmsg">Not logged in.</p><p><label><input type="checkbox" id="toasts"> Show sync messages on screen</label></p>
@@ -223,10 +229,20 @@ function toggle(){
   else load(item(),true);
 }
 function full(){const s=$("#stage");if(document.fullscreenElement)document.exitFullscreen();else if(s.classList.contains("full"))s.classList.remove("full");else if(s.requestFullscreen)s.requestFullscreen();else s.classList.add("full")}
-let ct;$("#stage").onclick=e=>{if(e.target.closest("a,button"))return;clearTimeout(ct);if(e.detail===2)full();else if(e.detail<2)ct=setTimeout(toggle,260)};
+let ct;$("#stage").onclick=e=>{if(e.target.closest("a,button,#fsbar"))return;clearTimeout(ct);if(e.detail===2)full();else if(e.detail<2)ct=setTimeout(toggle,260)};
+let scrub=false;
+function clock(t,d,pct){const text=t===null?"":fmt(t)+(d?" / "+fmt(d):"");$("#time").textContent=$("#fstime").textContent=text;$("#seek").value=$("#fseek").value=pct}
+document.addEventListener("input",e=>{if(e.target.id!=="seek"&&e.target.id!=="fseek")return;const v=item();if(!v)return;scrub=true;
+  const d=ready&&loaded()===v.id?P.getDuration():v.dur||0;clock(d*e.target.value/100,d,e.target.value)});
+let offFull=false,idle;
+const phoneLand=()=>matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<600&&(screen.orientation?.type||"").startsWith("landscape");
+const orient=()=>{if(!phoneLand())offFull=false;document.body.classList.toggle("land",phoneLand()&&!offFull)};
+screen.orientation?.addEventListener("change",orient);orient();
+const wake=()=>{$("#fsbar").classList.remove("idle");clearTimeout(idle);idle=setTimeout(()=>$("#fsbar").classList.add("idle"),3500)};
+$("#stage").addEventListener("pointerdown",wake);$("#fsbar").addEventListener("input",wake);
 setInterval(()=>{const v=item(),on=state()===1;const pp=$("#pp");if(pp.dataset.on!==String(on)){pp.dataset.on=on;pp.setAttribute("aria-label",on?"Pause":"Play");pp.innerHTML=on?'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>':'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'}
   const live=v&&loaded()===v.id,t=live?P.getCurrentTime():v?.pos||0,d=live?P.getDuration():v?.dur||0;
-  $("#time").textContent=v?fmt(t)+(d?" / "+fmt(d):""):"";if(document.activeElement!==$("#seek"))$("#seek").value=d?t/d*100:0;
+  if(!scrub)clock(v?t:null,d,d?t/d*100:0);
   if(on&&Date.now()%5000<1000)remember()},1000);
 addEventListener("pagehide",remember);
 
@@ -427,7 +443,8 @@ async function sync(){
 const acts={
   del:(el,p,v)=>change("Deleted",()=>{if(cur?.vid===v.id&&cur.pl===p.id)stop();p.queue.splice(p.queue.indexOf(v),1)}),
   skip:el=>{if(ready&&item())P.seekTo(Math.max(0,P.getCurrentTime()+ +el.dataset.d),true)},
-  screen:()=>{full();screen.orientation?.lock?.("landscape")?.catch(()=>{})},
+  shrink:()=>{offFull=true;$("#stage").classList.remove("full");if(document.fullscreenElement)document.exitFullscreen();screen.orientation?.unlock?.();orient()},
+  screen:()=>{offFull=false;wake();full();screen.orientation?.lock?.("landscape")?.catch(()=>{})},
   connect:async()=>{const repo=$("#repo").value.trim(),tok=$("#tok").value.trim();if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!tok)return say("Enter username/repository and the token.");
     cfg={repo,tok};keep();$("#tok").value="";$("#set").close();await sync();say($("#syncmsg").textContent)},
   logout:()=>{cfg=null;write(SK,"null");write(SK+"-base","null");note("Not logged in.")},
@@ -496,7 +513,7 @@ document.addEventListener("change",async e=>{const t=e.target;
   else if(t.hasAttribute("data-sel")||t.hasAttribute("data-grp")){const keys=t.hasAttribute("data-grp")?keysIn(t.closest("details")):[t.closest("[data-v]").dataset.p+"|"+t.closest("[data-v]").dataset.v];
     keys.forEach(k=>t.checked?sel.add(k):sel.delete(k));render()}
   else if(t.id==="rate"){db.rate=+t.value;save();if(ready)P.setPlaybackRate(db.rate)}
-  else if(t.id==="seek"){if(ready)P.seekTo(P.getDuration()*t.value/100,true);t.blur()}
+  else if(t.id==="seek"||t.id==="fseek"){scrub=false;if(ready)P.seekTo(P.getDuration()*t.value/100,true);t.blur()}
   else if(t.hasAttribute("data-move")){const r=t.closest("[data-v]"),p=pl(r.dataset.p),v=p.queue.find(x=>x.id===r.dataset.v),q=box(t.value);
     change("Moved",()=>{p.queue.splice(p.queue.indexOf(v),1);if(![...q.queue,...q.archive].some(x=>x.id===v.id))q.queue.push(v);if(cur?.vid===v.id&&cur.pl===p.id)cur.pl=q.id})}
   else if(t.id==="file"&&t.files[0]){try{const d=clean(JSON.parse(await t.files[0].text()));if(await sure("Replace everything with this backup?")){write(KEY,JSON.stringify(d));db=d;cur=null;location.reload()}}catch(x){say("That file isn’t a valid backup.")}}
@@ -521,7 +538,7 @@ $("#toasts").checked=!!db.syncToast;$("#toasts").onchange=e=>{db.syncToast=e.tar
 document.addEventListener("visibilitychange",sync);sync();
 let sx=null,sy;
 addEventListener("touchstart",e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});
-addEventListener("touchend",e=>{const t=e.changedTouches[0],dx=t.clientX-sx;if(Math.abs(dx)<60||Math.abs(t.clientY-sy)>50||e.target.id==="seek")return;if(dx>0&&sx<60)open_(true);else if(dx<0&&e.target.closest("#side"))open_(false)},{passive:true});
+addEventListener("touchend",e=>{const t=e.changedTouches[0],dx=t.clientX-sx;if(Math.abs(dx)<60||Math.abs(t.clientY-sy)>50||e.target.type==="range")return;if(dx>0&&sx<60)open_(true);else if(dx<0&&e.target.closest("#side"))open_(false)},{passive:true});
 /* ⋯ menus float over the page, so opening one never pushes the list around */
 const closeMenus=keep=>document.querySelectorAll("details.more[open]").forEach(d=>{if(d!==keep)d.open=false});
 document.addEventListener("toggle",e=>{const d=e.target;if(!d.matches?.("details.more")||!d.open)return;closeMenus(d);
