@@ -108,17 +108,20 @@ aside .ic{width:40px;height:40px}aside .grip{width:26px}
 #fsbar.idle{opacity:.3}#fsbar input{flex:1;min-width:0;height:32px;accent-color:var(--a)}#fsbar .ic{flex:none;color:#fff;font-size:22px}
 @media(max-width:700px){.ctl::after{content:"";flex-basis:100%;order:1}.ctl [data-a=opts]{order:2}
 .ctl [data-a=screen]{order:3;margin-left:auto;width:64px;height:52px;border-radius:14px;border:1px solid var(--l);background:var(--s);font-size:28px}}
-@media(pointer:coarse){#stage.full #exit,#stage:fullscreen #exit{display:none}#stage.full #fsbar,#stage:fullscreen #fsbar{display:flex}
+#stage.full #exit,#stage:fullscreen #exit{display:none}#stage.full #fsbar,#stage:fullscreen #fsbar{display:flex}
+@media(pointer:coarse){
 body.land:not(:has(aside.open)) #stage{position:fixed;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;z-index:9}body.land:not(:has(aside.open)) #fsbar{display:flex}}
+#stage{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#flash{position:absolute;top:50%;transform:translateY(-50%);z-index:3;padding:10px 18px;border-radius:99px;background:#000a;color:#fff;font-weight:700;pointer-events:none}
 </style></head><body>
 <button id="menu" data-a="menu" aria-label="Show or hide playlists">☰</button>
 <main>
-<div id="stage"><div id="frame"></div><div id="shield"></div><div id="cover"></div><button class="ic" id="exit" data-a="screen" aria-label="Exit full screen">✕</button><div id="fsbar"><button class="ic" data-a="toggle" aria-label="Play or pause">⏯</button><input id="fseek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek"><span id="fstime"></span><button class="ic" data-a="shrink" aria-label="Exit full screen">⛶</button></div></div>
+<div id="stage"><div id="frame"></div><div id="shield"></div><div id="cover"></div><button class="ic" id="exit" data-a="screen" aria-label="Exit full screen">✕</button><div id="flash" hidden></div><div id="fsbar"><button class="ic" data-a="toggle" aria-label="Play or pause">⏯</button><input id="fseek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek"><span id="fstime"></span><button class="ic" data-a="shrink" aria-label="Exit full screen">⛶</button></div></div>
 <div id="bar"><div id="title"></div>
 <input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
 <div class="row ctl"><button class="ic skip" data-a="skip" data-d="-10" aria-label="Back 10 seconds">−10</button><button class="ic" id="pp" data-a="toggle" aria-label="Play"></button><span class="mu grow" id="time"></span>
 <button class="ic skip" data-a="skip" data-d="10" aria-label="Forward 10 seconds">+10</button><select id="rate" class="pill" aria-label="Speed" title="Speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select><button class="ic" id="done" data-a="done" aria-label="Completed" title="Completed"><span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button><button class="ic" data-a="next" aria-label="Next video" title="Next video"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 18l8.5-6L6 6zm10-12v12h2V6z"/></svg></button><button class="ic" data-a="screen" aria-label="Full screen" title="Full screen">⛶</button><button class="ic" data-a="opts" aria-label="More options" title="More options"><b>⋯</b></button></div>
-<div class="row" id="opt" hidden><button class="pill" data-a="cc" id="cc">Captions: off</button><button class="pill" data-a="yc" id="yc">Quality (YouTube controls)</button><textarea id="note" rows="3" placeholder="Notes for this video" aria-label="Notes for this video"></textarea></div></div>
+<div class="row" id="opt" hidden><button class="pill" data-a="cc" id="cc">Captions: off</button><button class="pill" data-a="yc" id="yc">Quality (YouTube controls)</button><button data-a="copy">Copy URL</button><button data-a="copy" data-t="1">Copy URL at current time</button><textarea id="note" rows="3" placeholder="Notes for this video" aria-label="Notes for this video"></textarea></div></div>
 </main>
 <aside id="side"></aside>
 <div id="rz" role="separator" aria-orientation="vertical" aria-label="Resize sidebar" tabindex="0"></div>
@@ -133,7 +136,7 @@ body.land:not(:has(aside.open)) #stage{position:fixed;inset:0;width:100%;height:
 <input id="logofile" type="file" accept="image/*" hidden><div id="browse"></div>
 <div class="row foot"><span class="mu grow cut" id="dest"></span><button id="go" data-a="go">Add links</button></div>
 </dialog>
-<dialog id="set"><div class="row"><b class="grow">Settings <span class="mu">version 15</span></b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
+<dialog id="set"><div class="row"><b class="grow">Settings <span class="mu">version 17</span></b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
 <p class="row"><input id="key" type="password" class="grow" placeholder="YouTube API key"><button data-a="key">Save key</button></p>
 <h3>Sync phone and PC</h3><p><input id="repo" class="wide" placeholder="username/private-repo-name" aria-label="Private repository"></p>
 <p class="row"><input id="tok" type="password" class="grow" placeholder="GitHub token (your password)" aria-label="GitHub token"><button data-a="connect">Log in</button><button data-a="logout">Log out</button></p><p class="mu" id="syncmsg">Not logged in.</p><p><label><input type="checkbox" id="toasts"> Show sync messages on screen</label></p>
@@ -229,7 +232,17 @@ function toggle(){
   else load(item(),true);
 }
 function full(){const s=$("#stage");if(document.fullscreenElement)document.exitFullscreen();else if(s.classList.contains("full"))s.classList.remove("full");else if(s.requestFullscreen)s.requestFullscreen();else s.classList.add("full")}
-let ct;$("#stage").onclick=e=>{if(e.target.closest("a,button,#fsbar"))return;clearTimeout(ct);if(e.detail===2)full();else if(e.detail<2)ct=setTimeout(toggle,260)};
+let jt=0,jTarget=0,jSum=0,ft;
+function nudge(d){if(!ready||!item()||loaded()!==item().id)return;
+  const more=Date.now()-jt<1200,len=P.getDuration()||Infinity;
+  jTarget=Math.max(0,Math.min(len,(more?jTarget:P.getCurrentTime())+d));jSum=more&&Math.sign(jSum)===Math.sign(d)?jSum+d:d;jt=Date.now();P.seekTo(jTarget,true);
+  const f=$("#flash");f.textContent=(jSum>0?"+":"−")+Math.abs(jSum)+"s";f.style.left=d<0?"12%":"auto";f.style.right=d<0?"auto":"12%";f.hidden=false;clearTimeout(ft);ft=setTimeout(()=>f.hidden=true,700)}
+let ct,tapAt=0,tapSide=0,run=false;
+$("#stage").onclick=e=>{if(e.target.closest("a,button,#fsbar"))return;
+  if(!matchMedia("(pointer:coarse)").matches){clearTimeout(ct);if(e.detail===2)full();else if(e.detail<2)ct=setTimeout(toggle,260);return}
+  const box=$("#stage").getBoundingClientRect(),side=e.clientX<box.left+box.width/2?-1:1,now=Date.now(),again=side===tapSide&&now-tapAt<(run?700:320);
+  tapAt=now;tapSide=side;clearTimeout(ct);
+  if(again){run=true;nudge(side*10)}else{run=false;ct=setTimeout(toggle,330)}};
 let scrub=false;
 function clock(t,d,pct){const text=t===null?"":fmt(t)+(d?" / "+fmt(d):"");$("#time").textContent=$("#fstime").textContent=text;$("#seek").value=$("#fseek").value=pct}
 document.addEventListener("input",e=>{if(e.target.id!=="seek"&&e.target.id!=="fseek")return;const v=item();if(!v)return;scrub=true;
@@ -239,7 +252,7 @@ const phoneLand=()=>matchMedia("(pointer:coarse)").matches&&Math.min(screen.widt
 const orient=()=>{if(!phoneLand())offFull=false;document.body.classList.toggle("land",phoneLand()&&!offFull)};
 screen.orientation?.addEventListener("change",orient);orient();
 const wake=()=>{$("#fsbar").classList.remove("idle");clearTimeout(idle);idle=setTimeout(()=>$("#fsbar").classList.add("idle"),3500)};
-$("#stage").addEventListener("pointerdown",wake);$("#fsbar").addEventListener("input",wake);
+$("#stage").addEventListener("pointerdown",wake);$("#stage").addEventListener("mousemove",wake);document.addEventListener("fullscreenchange",wake);$("#fsbar").addEventListener("input",wake);
 setInterval(()=>{const v=item(),on=state()===1;const pp=$("#pp");if(pp.dataset.on!==String(on)){pp.dataset.on=on;pp.setAttribute("aria-label",on?"Pause":"Play");pp.innerHTML=on?'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>':'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'}
   const live=v&&loaded()===v.id,t=live?P.getCurrentTime():v?.pos||0,d=live?P.getDuration():v?.dur||0;
   if(!scrub)clock(v?t:null,d,d?t/d*100:0);
@@ -252,7 +265,7 @@ const everything=()=>db.playlists.flatMap(p=>[...p.queue,...p.archive].map(v=>p.
 const keysIn=d=>[...new Set([...d.querySelectorAll(".item[data-v]")].map(r=>r.dataset.p+"|"+r.dataset.v))];
 const open_=o=>$("#side").classList.toggle("open",o);
 const opts=sel=>(pl("inbox")?"":`<option value="inbox">No category</option>`)+db.playlists.map(p=>`<option value="${p.id}" ${p.id===sel?"selected":""}>${p.cat?esc(p.cat)+" › ":""}${esc(p.name)}</option>`).join("");
-const row=({p,v},done,num)=>editing?`<label class="item" data-p="${p.id}" data-v="${v.id}"><input type="checkbox" data-sel ${sel.has(p.id+"|"+v.id)?"checked":""}><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy"><span class="grow t">${esc(v.title)}</span></label>`:`<div class="item" data-p="${p.id}" data-v="${v.id}">${!done&&!num?'<span class="grip" title="Drag to move" aria-hidden="true">⠿</span>':""}${num?`<span class="num">${num}</span>`:""}<img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" data-a="play" loading="lazy"><div class="grow t ${cur?.vid===v.id?"on":""}" data-a="play">${esc(v.title)}${bar(v)}</div><details class="more"><summary aria-label="Video options">⋯</summary><div>${done?`<button data-a="restore">Watch again</button><button data-a="remove">Delete</button>`:`<button data-a="cut">✓ Completed</button><select data-move aria-label="Move to category">${opts(p.id)}</select><button data-a="del">Delete</button>`}</div></details></div>`;
+const row=({p,v},done,num)=>editing?`<label class="item" data-p="${p.id}" data-v="${v.id}"><input type="checkbox" data-sel ${sel.has(p.id+"|"+v.id)?"checked":""}><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy"><span class="grow t">${esc(v.title)}</span></label>`:`<div class="item" data-p="${p.id}" data-v="${v.id}">${!done&&!num?'<span class="grip" title="Drag to move" aria-hidden="true">⠿</span>':""}${num?`<span class="num">${num}</span>`:""}<img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" data-a="play" loading="lazy"><div class="grow t ${cur?.vid===v.id?"on":""}" data-a="play">${esc(v.title)}${bar(v)}</div><details class="more"><summary aria-label="Video options">⋯</summary><div>${done?`<button data-a="restore">Watch again</button><button data-a="remove">Delete</button>`:`<button data-a="cut">✓ Completed</button><select data-move aria-label="Move to category">${opts(p.id)}</select><button data-a="copy">Copy URL</button><button data-a="copy" data-t="1">Copy URL at current time</button><button data-a="del">Delete</button>`}</div></details></div>`;
 const isOpen=k=>(db.open||["all"]).includes(k);
 const menu=(c,id)=>editing?"":`<details class="more"><summary aria-label="${id?"Sub category":"Category"} options">⋯</summary><div data-c="${esc(c)}"><button data-a="order" data-id="${id}" data-d="-1">Move up</button><button data-a="order" data-id="${id}" data-d="1">Move down</button><button data-a="${id?"rename":"rencat"}" data-id="${id}">Rename</button><button data-a="${id?"deltopic":"delcat"}" data-id="${id}">Delete</button></div></details>`;
 const tg=(k,label,n,body,s,m="")=>`<details class="tg" data-k="${esc(k)}" ${s?`data-s="${esc(s)}"`:""} ${isOpen(k)?"open":""}><summary>${editing?`<input type="checkbox" data-grp aria-label="Select group" ${n?"":"disabled"}>`:s?.startsWith("list:")?'<span class="grip" title="Drag to move" aria-hidden="true">⠿</span>':""}<span class="grow cut" title="${label}">${label}</span><span class="mu">${n}</span>${m}</summary><div>${body||`<p class="mu">Nothing here yet.</p>`}</div></details>`;
@@ -441,8 +454,12 @@ async function sync(){
   }catch(e){note("Not synced: "+e.message);if(db.syncToast)toast("Not synced: "+e.message)}finally{busy=false}
 }
 const acts={
+  copy:(el,p,v)=>{const x=el.closest(".item")?v:item();if(!x)return;
+    const live=ready&&x.id===item()?.id&&loaded()===x.id&&[1,2].includes(state()),t=Math.floor((live?P.getCurrentTime():x.pos)||0),
+    url="https://youtu.be/"+x.id+(el.dataset.t&&t?"?t="+t:"");
+    Promise.resolve(navigator.clipboard?.writeText(url)??Promise.reject()).then(()=>toast("Link copied"),()=>prompt("Copy this link:",url))},
   del:(el,p,v)=>change("Deleted",()=>{if(cur?.vid===v.id&&cur.pl===p.id)stop();p.queue.splice(p.queue.indexOf(v),1)}),
-  skip:el=>{if(ready&&item())P.seekTo(Math.max(0,P.getCurrentTime()+ +el.dataset.d),true)},
+  skip:el=>nudge(+el.dataset.d),
   shrink:()=>{offFull=true;$("#stage").classList.remove("full");if(document.fullscreenElement)document.exitFullscreen();screen.orientation?.unlock?.();orient()},
   screen:()=>{offFull=false;wake();full();screen.orientation?.lock?.("landscape")?.catch(()=>{})},
   connect:async()=>{const repo=$("#repo").value.trim(),tok=$("#tok").value.trim();if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!tok)return say("Enter username/repository and the token.");
@@ -523,9 +540,10 @@ $("#key").value=read(APIKEY)||"";
 if(item())cover(`<div>${esc(item().title)}</div><div class="mu">Tap to resume</div>`);else stop();
 render();labels();
 $("#note").oninput=e=>{const v=item();if(v){v.note=e.target.value;save()}};
-addEventListener("keydown",e=>{if(!ready||e.ctrlKey||e.metaKey||e.altKey||e.target.closest("input,textarea,select,button,summary,dialog"))return;
-  if(e.key===" "||e.key==="k"){e.preventDefault();toggle()}else if(e.key==="f")full();
-  else if(e.key==="ArrowLeft"||e.key==="ArrowRight")P.seekTo(Math.max(0,P.getCurrentTime()+(e.key==="ArrowLeft"?-10:10)),true)});
+addEventListener("keydown",e=>{if(!ready||e.ctrlKey||e.metaKey||e.altKey||e.target.closest("input:not([type=range]):not([type=checkbox]),textarea,select,dialog,#rz"))return;
+  if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();nudge(e.key==="ArrowLeft"?-10:10);return}
+  if(e.target.closest("input,button,summary"))return;
+  if(e.key===" "||e.key==="k"){e.preventDefault();toggle()}else if(e.key==="f")full()});
 const rz=$("#rz");
 rz.onpointerdown=e=>{e.preventDefault();rz.setPointerCapture(e.pointerId);document.body.classList.add("sizing")};
 rz.onpointermove=e=>{if(rz.hasPointerCapture(e.pointerId))setW(e.clientX)};
