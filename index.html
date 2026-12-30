@@ -113,15 +113,26 @@ aside .ic{width:40px;height:40px}aside .grip{width:26px}
 body.land:not(:has(aside.open)) #stage{position:fixed;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;z-index:9}body.land:not(:has(aside.open)) #fsbar{display:flex}}
 #stage{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #flash{position:absolute;top:50%;transform:translateY(-50%);z-index:3;padding:10px 18px;border-radius:99px;background:#000a;color:#fff;font-weight:700;pointer-events:none}
+#seek,#fsbar #fseek{-webkit-appearance:none;appearance:none;height:20px;cursor:pointer;background:var(--gaps,linear-gradient(#0000,#0000)) center/100% 6px no-repeat,linear-gradient(90deg,var(--a) var(--pct,0%),#8886 var(--pct,0%)) center/100% 4px no-repeat}
+#seek::-webkit-slider-thumb,#fseek::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border:0;border-radius:50%;background:var(--a)}
+#seek::-moz-range-thumb,#fseek::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--a)}
+#fsbar{flex-wrap:wrap;gap:8px;--bg:#000;background:linear-gradient(#0000,#0009);opacity:1}#fsbar.idle{opacity:0;pointer-events:none}
+#fsbar #fseek{order:-1;flex:0 0 100%;height:20px}#fsbar .ic,#fschapbtn{background:#0006;border:0;border-radius:99px;color:#fff;min-width:42px;height:42px;font-size:18px}
+#fschapbtn{font-size:13px;padding:0 14px;max-width:40%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#fsbar [data-a=shrink]{margin-left:auto}
+#fsbar #fsvol{flex:0 0 90px;height:24px}@media(pointer:coarse){#fsvol,#vol,#mutebtn{display:none}}
+#fschap{position:absolute;left:12px;bottom:100%;width:min(360px,80vw);max-height:55vh;overflow:auto;background:#000d;border-radius:12px;padding:6px}
+#chap{width:100%;margin-top:8px}#chap summary{cursor:pointer;padding:8px 0}#chap>div{max-height:40vh;overflow:auto}
+.seg{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;padding:8px;border-radius:8px}.seg.on{background:#8883;box-shadow:inset 3px 0 0 var(--a)}
+#vol{width:80px}
 </style></head><body>
 <button id="menu" data-a="menu" aria-label="Show or hide playlists">☰</button>
 <main>
-<div id="stage"><div id="frame"></div><div id="shield"></div><div id="cover"></div><button class="ic" id="exit" data-a="screen" aria-label="Exit full screen">✕</button><div id="flash" hidden></div><div id="fsbar"><button class="ic" data-a="toggle" aria-label="Play or pause">⏯</button><input id="fseek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek"><span id="fstime"></span><button class="ic" data-a="shrink" aria-label="Exit full screen">⛶</button></div></div>
+<div id="stage"><div id="frame"></div><div id="shield"></div><div id="cover"></div><button class="ic" id="exit" data-a="screen" aria-label="Exit full screen">✕</button><div id="flash" hidden></div><div id="fsbar"><div id="fschap" hidden></div><button class="ic" data-a="toggle" aria-label="Play or pause">⏯</button><button class="ic" data-a="mute" aria-label="Mute">🔊</button><input id="fsvol" class="vol" type="range" min="0" max="100" value="100" aria-label="Volume"><input id="fseek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek"><span id="fstime"></span><button id="fschapbtn" data-a="fschaps" hidden></button><button class="ic" data-a="shrink" aria-label="Exit full screen">⛶</button></div></div>
 <div id="bar"><div id="title"></div>
 <input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
 <div class="row ctl"><button class="ic skip" data-a="skip" data-d="-10" aria-label="Back 10 seconds">−10</button><button class="ic" id="pp" data-a="toggle" aria-label="Play"></button><span class="mu grow" id="time"></span>
-<button class="ic skip" data-a="skip" data-d="10" aria-label="Forward 10 seconds">+10</button><select id="rate" class="pill" aria-label="Speed" title="Speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select><button class="ic" id="done" data-a="done" aria-label="Completed" title="Completed"><span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button><button class="ic" data-a="next" aria-label="Next video" title="Next video"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 18l8.5-6L6 6zm10-12v12h2V6z"/></svg></button><button class="ic" data-a="screen" aria-label="Full screen" title="Full screen">⛶</button><button class="ic" data-a="opts" aria-label="More options" title="More options"><b>⋯</b></button></div>
-<div class="row" id="opt" hidden><button class="pill" data-a="cc" id="cc">Captions: off</button><button class="pill" data-a="yc" id="yc">Quality (YouTube controls)</button><button data-a="copy">Copy URL</button><button data-a="copy" data-t="1">Copy URL at current time</button><textarea id="note" rows="3" placeholder="Notes for this video" aria-label="Notes for this video"></textarea></div></div>
+<button class="ic skip" data-a="skip" data-d="10" aria-label="Forward 10 seconds">+10</button><button class="ic" id="mutebtn" data-a="mute" aria-label="Mute">🔊</button><input id="vol" class="vol" type="range" min="0" max="100" value="100" aria-label="Volume"><select id="rate" class="pill" aria-label="Speed" title="Speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select><button class="ic" id="done" data-a="done" aria-label="Completed" title="Completed"><span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button><button class="ic" data-a="next" aria-label="Next video" title="Next video"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 18l8.5-6L6 6zm10-12v12h2V6z"/></svg></button><button class="ic" data-a="screen" aria-label="Full screen" title="Full screen">⛶</button><button class="ic" data-a="opts" aria-label="More options" title="More options"><b>⋯</b></button></div>
+<details id="chap" hidden><summary>Segments</summary><div></div></details><div class="row" id="opt" hidden><button class="pill" data-a="cc" id="cc">Captions: off</button><button class="pill" data-a="yc" id="yc">Quality (YouTube controls)</button><button data-a="copy">Copy URL</button><button data-a="copy" data-t="1">Copy URL at current time</button><textarea id="note" rows="3" placeholder="Notes for this video" aria-label="Notes for this video"></textarea></div></div>
 </main>
 <aside id="side"></aside>
 <div id="rz" role="separator" aria-orientation="vertical" aria-label="Resize sidebar" tabindex="0"></div>
@@ -136,7 +147,7 @@ body.land:not(:has(aside.open)) #stage{position:fixed;inset:0;width:100%;height:
 <input id="logofile" type="file" accept="image/*" hidden><div id="browse"></div>
 <div class="row foot"><span class="mu grow cut" id="dest"></span><button id="go" data-a="go">Add links</button></div>
 </dialog>
-<dialog id="set"><div class="row"><b class="grow">Settings <span class="mu">version 17</span></b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
+<dialog id="set"><div class="row"><b class="grow">Settings <span class="mu">version 19</span></b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
 <p class="row"><input id="key" type="password" class="grow" placeholder="YouTube API key"><button data-a="key">Save key</button></p>
 <h3>Sync phone and PC</h3><p><input id="repo" class="wide" placeholder="username/private-repo-name" aria-label="Private repository"></p>
 <p class="row"><input id="tok" type="password" class="grow" placeholder="GitHub token (your password)" aria-label="GitHub token"><button data-a="connect">Log in</button><button data-a="logout">Log out</button></p><p class="mu" id="syncmsg">Not logged in.</p><p><label><input type="checkbox" id="toasts"> Show sync messages on screen</label></p>
@@ -209,7 +220,7 @@ function load(v,auto){
   if(P)return P[auto?"loadVideoById":"cueVideoById"]({videoId:v.id,startSeconds:start});
   const f=document.createElement("iframe");f.id="yt";
   f.setAttribute("sandbox","allow-scripts allow-same-origin allow-presentation");f.allow="autoplay; encrypted-media; fullscreen";f.allowFullscreen=true;
-  f.src=`https://www.youtube.com/embed/${v.id}?enablejsapi=1&controls=${+yc}&cc_load_policy=${+!!db.cc}&disablekb=1&rel=0&playsinline=1&iv_load_policy=3&start=${start}&autoplay=${+auto}`;
+  f.src=`https://www.youtube.com/embed/${v.id}?enablejsapi=1&controls=${+yc}&cc_load_policy=${+!!db.cc}&color=white&disablekb=1&rel=0&playsinline=1&iv_load_policy=3&start=${start}&autoplay=${+auto}`;
   $("#frame").replaceWith(f);
   P=new YT.Player("yt",{events:{onReady:()=>{ready=true;P.setPlaybackRate(db.rate||1);const w=item();if(w&&(w.id!==v.id||Math.abs((w.pos||0)-start)>3))load(w,want)},
     onStateChange:e=>{if(e.data===1){cover("");P.setPlaybackRate(db.rate||1)}if(e.data===0&&loaded()===cur?.vid)finish()},
@@ -242,16 +253,41 @@ $("#stage").onclick=e=>{if(e.target.closest("a,button,#fsbar"))return;
   if(!matchMedia("(pointer:coarse)").matches){clearTimeout(ct);if(e.detail===2)full();else if(e.detail<2)ct=setTimeout(toggle,260);return}
   const box=$("#stage").getBoundingClientRect(),side=e.clientX<box.left+box.width/2?-1:1,now=Date.now(),again=side===tapSide&&now-tapAt<(run?700:320);
   tapAt=now;tapSide=side;clearTimeout(ct);
-  if(again){run=true;nudge(side*10)}else{run=false;ct=setTimeout(toggle,330)}};
+  if(again){run=true;nudge(side*10)}else{run=false;const full_=document.fullscreenElement||$("#stage").classList.contains("full")||document.body.classList.contains("land");if(!(full_&&wasIdle))ct=setTimeout(toggle,330)}};
 let scrub=false;
-function clock(t,d,pct){const text=t===null?"":fmt(t)+(d?" / "+fmt(d):"");$("#time").textContent=$("#fstime").textContent=text;$("#seek").value=$("#fseek").value=pct}
+function clock(t,d,pct){const text=t===null?"":fmt(t)+(d?" / "+fmt(d):"");$("#time").textContent=$("#fstime").textContent=text;$("#seek").value=$("#fseek").value=pct;for(const el of[$("#seek"),$("#fseek")])el.style.setProperty("--pct",pct+"%")}
 document.addEventListener("input",e=>{if(e.target.id!=="seek"&&e.target.id!=="fseek")return;const v=item();if(!v)return;scrub=true;
   const d=ready&&loaded()===v.id?P.getDuration():v.dur||0;clock(d*e.target.value/100,d,e.target.value)});
 let offFull=false,idle;
 const phoneLand=()=>matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<600&&(screen.orientation?.type||"").startsWith("landscape");
 const orient=()=>{if(!phoneLand())offFull=false;document.body.classList.toggle("land",phoneLand()&&!offFull)};
 screen.orientation?.addEventListener("change",orient);orient();
-const wake=()=>{$("#fsbar").classList.remove("idle");clearTimeout(idle);idle=setTimeout(()=>$("#fsbar").classList.add("idle"),3500)};
+/* segments: timestamps written in the video's description */
+const CHAP=new Map();let chDrawn="";
+const toSec=t=>t.split(":").reduce((a,x)=>a*60+ +x,0);
+function parseChapters(text){const out=[];for(const line of text.split("\n")){const m=/(?:(\d{1,2}):)?\d{1,2}:\d{2}/.exec(line);if(!m)continue;
+  const t=toSec(m[0]),name=line.replace(m[0],"").replace(/^[\s\-–—:|()\[\].]+|[\s\-–—:|(\[]+$/g,"");
+  if(out.length?t>out.at(-1).t:t===0)out.push({t,name:name||"Part "+(out.length+1)})}return out.length>1?out:[]}
+function chapters(){const v=item();if(!v){$("#chap").hidden=$("#fschapbtn").hidden=true;chDrawn="";return}
+  if(!CHAP.has(v.id)){CHAP.set(v.id,[]);yt("videos",{part:"snippet",id:v.id}).then(j=>{CHAP.set(v.id,parseChapters(j.items?.[0]?.snippet.description||""));chDrawn=""}).catch(()=>CHAP.delete(v.id))}
+  const list=CHAP.get(v.id)||[],live=ready&&loaded()===v.id,d=(live&&P.getDuration())||v.dur||0,now=(live&&P.getCurrentTime())||v.pos||0;
+  $("#chap").hidden=$("#fschapbtn").hidden=!list.length;if(!list.length)$("#fschap").hidden=true;
+  const key=v.id+":"+list.length+":"+Math.round(d);
+  if(key!==chDrawn){chDrawn=key;
+    const html=list.map((c,i)=>{const end=list[i+1]?.t||d;return`<button class="seg" data-a="chapter" data-t="${c.t}">${fmt(c.t)}${end?" – "+fmt(end):""}  ${esc(c.name)}</button>`}).join("");
+    $("#chap div").innerHTML=$("#fschap").innerHTML=html;$("#chap summary").textContent=`Segments (${list.length})`;
+    const gaps=d&&list.length?"linear-gradient(90deg,#0000 0,"+list.slice(1).map(c=>{const x=(c.t/d*100).toFixed(2)+"%";return`#0000 calc(${x} - 1px),var(--bg) calc(${x} - 1px),var(--bg) calc(${x} + 2px),#0000 calc(${x} + 2px)`}).join()+",#0000 100%)":"";
+    for(const el of[$("#seek"),$("#fseek")])gaps?el.style.setProperty("--gaps",gaps):el.style.removeProperty("--gaps")}
+  const cur_=list.reduce((n,c,i)=>now>=c.t?i:n,0);
+  for(const box of[$("#chap div"),$("#fschap")])[...box.children].forEach((b,i)=>b.classList.toggle("on",i===cur_));
+  if(list.length)$("#fschapbtn").textContent=list[cur_].name+" ›"}
+function sound(){const vol=db.vol??100,off=db.muted||!vol;for(const el of document.querySelectorAll(".vol"))el.value=db.muted?0:vol;
+  $("#mutebtn").textContent=$("#fsbar [data-a=mute]").textContent=off?"🔇":"🔊";
+  if(ready&&P.setVolume){P.setVolume(vol);db.muted?P.mute():P.unMute()}}
+document.addEventListener("input",e=>{if(!e.target.classList.contains("vol"))return;db.vol=+e.target.value;db.muted=false;save();sound();wake()});
+setInterval(()=>{chapters();sound()},1000);
+let wasIdle=false;
+const wake=()=>{wasIdle=$("#fsbar").classList.contains("idle");$("#fsbar").classList.remove("idle");clearTimeout(idle);idle=setTimeout(function hide(){if(state()===1&&$("#fschap").hidden)$("#fsbar").classList.add("idle");else idle=setTimeout(hide,1500)},3000)};
 $("#stage").addEventListener("pointerdown",wake);$("#stage").addEventListener("mousemove",wake);document.addEventListener("fullscreenchange",wake);$("#fsbar").addEventListener("input",wake);
 setInterval(()=>{const v=item(),on=state()===1;const pp=$("#pp");if(pp.dataset.on!==String(on)){pp.dataset.on=on;pp.setAttribute("aria-label",on?"Pause":"Play");pp.innerHTML=on?'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>':'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'}
   const live=v&&loaded()===v.id,t=live?P.getCurrentTime():v?.pos||0,d=live?P.getDuration():v?.dur||0;
@@ -392,7 +428,7 @@ $("#logofile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{con
   k.getContext("2d").drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,96,96);(db.logos||={})[logoFor]=k.toDataURL("image/png");save();render()}catch(x){say("That image could not be opened.")}e.target.value=""};
 $("#side").addEventListener("toggle",e=>{const d=e.target;if(!d.dataset.k)return;const o=new Set(db.open||["all"]);d.open?o.add(d.dataset.k):o.delete(d.dataset.k);db.open=[...o];save()},true);
 /* sync: one JSON file in a private GitHub repository */
-const SK="focus-sync",LOCAL=["sw","open","compact","theme","hide","rate","syncToast"];
+const SK="focus-sync",LOCAL=["sw","open","compact","theme","hide","rate","syncToast","vol","muted"];
 let cfg=null,busy=false;try{cfg=JSON.parse(read(SK))}catch(e){}
 const shared=d=>JSON.stringify(d,(k,v)=>LOCAL.includes(k)?undefined:v);
 const hash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h+":"+t.length};
@@ -454,6 +490,9 @@ async function sync(){
   }catch(e){note("Not synced: "+e.message);if(db.syncToast)toast("Not synced: "+e.message)}finally{busy=false}
 }
 const acts={
+  mute:()=>{db.muted=!(db.muted||db.vol===0);if(!db.muted&&!db.vol)db.vol=100;save();sound()},
+  fschaps:()=>{$("#fschap").hidden=!$("#fschap").hidden},
+  chapter:el=>{const v=item();if(!v)return;const t=+el.dataset.t;$("#fschap").hidden=true;if(ready&&loaded()===v.id)P.seekTo(t,true);else{v.pos=t;save();load(v,true)}},
   copy:(el,p,v)=>{const x=el.closest(".item")?v:item();if(!x)return;
     const live=ready&&x.id===item()?.id&&loaded()===x.id&&[1,2].includes(state()),t=Math.floor((live?P.getCurrentTime():x.pos)||0),
     url="https://youtu.be/"+x.id+(el.dataset.t&&t?"?t="+t:"");
