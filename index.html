@@ -140,14 +140,18 @@ body.land:not(:has(aside.open)) #stage{position:fixed;inset:0;width:100%;height:
 #chap{border:0;background:none;margin:0}#chap:not([open]){display:none}#chap>summary{display:none!important}
 #chap>div,#fschap{border-top:0}#chap>div::before{content:"Chapters";display:block;font-weight:700;font-size:16px;padding:4px 8px 10px}
 .seg{flex-direction:column;align-items:flex-start;gap:6px;padding:10px;line-height:1.35}.seg time,#fschap .seg time{min-width:0;padding:2px 8px;border-radius:6px;background:#3ea6ff22;color:#3ea6ff;font-size:12px;font-weight:700}
+.ccbtn{flex:none;background:none;border:2px solid currentColor;border-radius:5px;padding:0 4px;font-size:12px;font-weight:800;line-height:18px;color:var(--m)}.ccbtn.on{color:var(--a);box-shadow:0 3px 0 var(--a)}#fsbar .ccbtn{color:#fff}#fsbar .ccbtn.on{color:#93b89f}
+#ctx{position:absolute;z-index:6;min-width:250px;padding:6px;background:#181818ee;border-radius:12px;box-shadow:0 8px 28px #0008}
+#ctx button{display:block;width:100%;text-align:left;border:0;background:none;color:#fff;padding:11px 14px;border-radius:8px;font-size:14px;cursor:pointer}#ctx button:hover,#ctx button:focus-visible{background:#fff2}
+@media(max-width:700px){.ctl{gap:2px}.ctl .ic{width:36px}.ctl .pill{font-size:13px}}
 </style></head><body>
 <button id="menu" data-a="menu" aria-label="Show or hide playlists">☰</button>
 <main>
-<div id="stage"><div id="frame"></div><div id="shield"></div><div id="cover"></div><button class="ic" id="exit" data-a="screen" aria-label="Exit full screen">✕</button><div id="flash" hidden></div><div id="fsbar"><div id="fschap" hidden></div><button class="ic" data-a="toggle" aria-label="Play or pause">⏯</button><button class="ic" data-a="mute" aria-label="Mute">🔊</button><input id="fsvol" class="vol" type="range" min="0" max="100" value="100" aria-label="Volume"><input id="fseek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek"><span id="fstime"></span><button class="ic" id="fschapbtn" data-a="fschaps" aria-label="Segments" title="Segments" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4v16M9 4v16M14 5l5 15"/></svg></button><button class="ic" data-a="shrink" aria-label="Exit full screen">⛶</button></div></div>
+<div id="stage"><div id="frame"></div><div id="shield"></div><div id="cover"></div><button class="ic" id="exit" data-a="screen" aria-label="Exit full screen">✕</button><div id="flash" hidden></div><div id="ctx" role="menu" hidden><button data-a="copy">Copy video URL</button><button data-a="copy" data-t="1">Copy video URL at current time</button></div><div id="fsbar"><div id="fschap" hidden></div><button class="ic" data-a="toggle" aria-label="Play or pause">⏯</button><button class="ic" data-a="mute" aria-label="Mute">🔊</button><input id="fsvol" class="vol" type="range" min="0" max="100" value="100" aria-label="Volume"><input id="fseek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek"><span id="fstime"></span><button class="ccbtn" data-a="cc" aria-label="Captions (C)" title="Captions (C)">CC</button><button class="ic" id="fschapbtn" data-a="fschaps" aria-label="Segments" title="Segments" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4v16M9 4v16M14 5l5 15"/></svg></button><button class="ic" data-a="shrink" aria-label="Exit full screen">⛶</button></div></div>
 <div id="bar"><div id="title"></div>
 <input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
-<div class="row ctl"><button class="ic" id="pp" data-a="toggle" aria-label="Play"></button><button class="ic" id="mutebtn" data-a="mute" aria-label="Mute">🔊</button><input id="vol" class="vol" type="range" min="0" max="100" value="100" aria-label="Volume"><span class="mu grow" id="time"></span><select id="rate" class="pill" aria-label="Speed" title="Speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select><button class="ic" id="chapbtn" data-a="chaps" aria-label="Chapters" title="Chapters" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button class="ic" data-a="next" aria-label="Next video" title="Next video"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 18l8.5-6L6 6zm10-12v12h2V6z"/></svg></button><button class="ic" data-a="screen" aria-label="Full screen" title="Full screen">⛶</button><button class="ic" data-a="opts" aria-label="More options" title="More options"><b>⋯</b></button><button class="ic" id="done" data-a="done" aria-label="Completed" title="Completed"><span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button></div>
-<details id="chap" hidden><summary>Segments</summary><div></div></details><div class="row" id="opt" hidden><button class="pill" data-a="cc" id="cc">Captions: off</button><button class="pill" data-a="yc" id="yc">Quality (YouTube controls)</button><button data-a="copy">Copy URL</button><button data-a="copy" data-t="1">Copy URL at current time</button><textarea id="note" rows="3" placeholder="Notes for this video" aria-label="Notes for this video"></textarea></div></div>
+<div class="row ctl"><button class="ic" id="pp" data-a="toggle" aria-label="Play"></button><button class="ic" id="mutebtn" data-a="mute" aria-label="Mute">🔊</button><input id="vol" class="vol" type="range" min="0" max="100" value="100" aria-label="Volume"><span class="mu grow" id="time"></span><button class="ccbtn" data-a="cc" aria-label="Captions (C)" title="Captions (C)">CC</button><select id="rate" class="pill" aria-label="Speed" title="Speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select><button class="ic" id="chapbtn" data-a="chaps" aria-label="Chapters" title="Chapters" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button><button class="ic" data-a="next" aria-label="Next video" title="Next video"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 18l8.5-6L6 6zm10-12v12h2V6z"/></svg></button><button class="ic" data-a="screen" aria-label="Full screen" title="Full screen">⛶</button><button class="ic" data-a="opts" aria-label="More options" title="More options"><b>⋯</b></button><button class="ic" id="done" data-a="done" aria-label="Completed" title="Completed"><span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button></div>
+<details id="chap" hidden><summary>Segments</summary><div></div></details><div class="row" id="opt" hidden><textarea id="note" rows="3" placeholder="Notes for this video" aria-label="Notes for this video"></textarea></div></div>
 </main>
 <aside id="side"></aside>
 <div id="rz" role="separator" aria-orientation="vertical" aria-label="Resize sidebar" tabindex="0"></div>
@@ -162,7 +166,7 @@ body.land:not(:has(aside.open)) #stage{position:fixed;inset:0;width:100%;height:
 <input id="logofile" type="file" accept="image/*" hidden><div id="browse"></div>
 <div class="row foot"><span class="mu grow cut" id="dest"></span><button id="go" data-a="go">Add links</button></div>
 </dialog>
-<dialog id="set"><div class="row"><b class="grow">Settings <span class="mu">version 26</span></b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
+<dialog id="set"><div class="row"><b class="grow">Settings <span class="mu">version 27</span></b><button class="ic x" data-a="closeset" aria-label="Close">✕</button></div>
 <p class="row"><input id="key" type="password" class="grow" placeholder="YouTube API key"><button data-a="key">Save key</button></p>
 <h3>Sync phone and PC</h3><p><input id="repo" class="wide" placeholder="username/private-repo-name" aria-label="Private repository"></p>
 <p class="row"><input id="tok" type="password" class="grow" placeholder="GitHub token (your password)" aria-label="GitHub token"><button data-a="connect">Log in</button><button data-a="logout">Log out</button></p><p class="mu" id="syncmsg">Not logged in.</p><p><label><input type="checkbox" id="toasts"> Show sync messages on screen</label></p>
@@ -222,7 +226,7 @@ const say=(m,tick)=>popup(m,{tick}),ask=(m,v="")=>popup(m,{input:v,cancel:true})
 let P,ready=false,api=false,yc=false;
 /* captions and controls are set when the player is created, so rebuild it at the same position */
 function rebuild(){$("#shield").hidden=yc;const v=item();if(!P||!ready||!v)return;remember();const on=state()===1;P.destroy();P=null;ready=false;$("#yt")?.remove();const d=document.createElement("div");d.id="frame";$("#shield").before(d);load(v,on)}
-function labels(){$("#cc").textContent="Captions: "+(db.cc?"on":"off");$("#cc").classList.toggle("on",!!db.cc);$("#yc").classList.toggle("on",yc);$("#rate").value=String(db.rate||1)}
+function labels(){for(const el of document.querySelectorAll(".ccbtn")){el.classList.toggle("on",!!db.cc);el.setAttribute("aria-pressed",!!db.cc)}$("#rate").value=String(db.rate||1)}
 window.onYouTubeIframeAPIReady=()=>{api=true;const v=item();if(v&&!P)load(v,false)};
 const state=()=>ready?P.getPlayerState():-1;
 const loaded=()=>ready&&P.getVideoData?.().video_id;
@@ -264,7 +268,7 @@ function nudge(d){if(!ready||!item()||loaded()!==item().id)return;
   jTarget=Math.max(0,Math.min(len,(more?jTarget:P.getCurrentTime())+d));jSum=more&&Math.sign(jSum)===Math.sign(d)?jSum+d:d;jt=Date.now();P.seekTo(jTarget,true);
   const f=$("#flash");f.textContent=(jSum>0?"+":"−")+Math.abs(jSum)+"s";f.style.left=d<0?"12%":"auto";f.style.right=d<0?"auto":"12%";f.hidden=false;clearTimeout(ft);ft=setTimeout(()=>f.hidden=true,700)}
 let ct,tapAt=0,tapSide=0,run=false;
-$("#stage").onclick=e=>{if(e.target.closest("a,button,#fsbar"))return;
+$("#stage").onclick=e=>{if(e.target.closest("a,button,#fsbar,#ctx"))return;
   if(!matchMedia("(pointer:coarse)").matches){clearTimeout(ct);if(e.detail===2)full();else if(e.detail<2)ct=setTimeout(toggle,260);return}
   const box=$("#stage").getBoundingClientRect(),side=e.clientX<box.left+box.width/2?-1:1,now=Date.now(),again=side===tapSide&&now-tapAt<(run?700:320);
   tapAt=now;tapSide=side;clearTimeout(ct);
@@ -510,6 +514,13 @@ const closePanels=()=>{$("#chap").open=false;$("#opt").hidden=true};
 document.addEventListener("click",e=>{if(e.target.isConnected&&!e.target.closest("#chap,#opt,[data-a=opts],[data-a=chaps],dialog,#toasts"))closePanels()},true);
 document.addEventListener("click",e=>{if(e.target.closest("[data-a=opts]"))$("#chap").open=false});
 addEventListener("keydown",e=>{if(e.key==="Escape")closePanels()});
+/* computer: right click on the video for the copy menu */
+$("#stage").addEventListener("contextmenu",e=>{if(matchMedia("(pointer:coarse)").matches||!item())return;e.preventDefault();
+  const m=$("#ctx"),r=$("#stage").getBoundingClientRect();m.hidden=false;
+  m.style.left=Math.max(4,Math.min(e.clientX-r.left,r.width-m.offsetWidth-4))+"px";m.style.top=Math.max(4,Math.min(e.clientY-r.top,r.height-m.offsetHeight-4))+"px"});
+document.addEventListener("click",e=>{const m=$("#ctx");if(!m.hidden&&!e.target.closest("#ctx")){m.hidden=true;e.stopPropagation()}},true);
+document.addEventListener("click",e=>{if(e.target.closest("#ctx"))$("#ctx").hidden=true});
+addEventListener("keydown",e=>{if(e.key==="Escape")$("#ctx").hidden=true});
 const acts={
   chaps:()=>{const c=$("#chap");c.open=!c.open;if(c.open){$("#opt").hidden=true;$("#chap .seg.on")?.scrollIntoView?.({block:"nearest"})}},
   mute:()=>{db.muted=!(db.muted||db.vol===0);if(!db.muted&&!db.vol)db.vol=100;save();sound()},
@@ -538,7 +549,6 @@ const acts={
     change(`${n} deleted`,()=>{if(cur&&sel.has(cur.pl+"|"+cur.vid))stop();for(const p of db.playlists){const keep=v=>!sel.has(p.id+"|"+v.id);p.queue=p.queue.filter(keep);p.archive=p.archive.filter(keep)}sel.clear();editing=false})},
   opts:()=>{$("#opt").hidden=!$("#opt").hidden},
   cc:()=>{db.cc=!db.cc;save();labels();rebuild()},
-  yc:()=>{yc=!yc;labels();rebuild();if(yc)toast("Use the gear icon inside the video to pick quality.")},
   menu:()=>open_(),add:()=>{$("#target").value=pl(view)?view:"inbox";render();$("#dlg").showModal();logos()},
   fold:()=>{db.open=[];save();render()},pick:el=>{$("#target").value=el.dataset.id;render()},
   chmove:el=>{const a=db.channels,i=a.indexOf(el.dataset.id),j=i+ +el.dataset.d;if(a[j]){[a[i],a[j]]=[a[j],a[i]];save();render()}},
@@ -603,6 +613,7 @@ render();labels();
 $("#note").oninput=e=>{const v=item();if(v){v.note=e.target.value;save()}};
 addEventListener("keydown",e=>{if(!ready||e.ctrlKey||e.metaKey||e.altKey||e.target.closest("input:not([type=range]):not([type=checkbox]),textarea,select,dialog,#rz"))return;
   if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();nudge(e.key==="ArrowLeft"?-10:10);return}
+  if(e.code==="KeyC"){if(!e.repeat)acts.cc();return}
   if(e.target.closest("input,button,summary"))return;
   if(e.key===" "||e.key==="k"){e.preventDefault();toggle()}else if(e.key==="f")full()});
 const rz=$("#rz");
