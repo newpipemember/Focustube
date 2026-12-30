@@ -248,9 +248,9 @@ function load(v,auto){
   const f=document.createElement("iframe");f.id="yt";
   f.setAttribute("sandbox","allow-scripts allow-same-origin allow-presentation");f.allow="autoplay; encrypted-media; fullscreen";f.allowFullscreen=true;
   f.src=`https://www.youtube.com/embed/${v.id}?enablejsapi=1&controls=${+yc}&cc_load_policy=${+!!db.cc}&color=white&disablekb=1&rel=0&playsinline=1&iv_load_policy=3&start=${start}&autoplay=${+auto}`;
-  $("#frame").replaceWith(f);ccForced=db.cc?v.id:null;
+  $("#frame").replaceWith(f);
   P=new YT.Player("yt",{events:{onReady:()=>{ready=true;P.setPlaybackRate(db.rate||1);const w=item();if(w&&(w.id!==v.id||Math.abs((w.pos||0)-start)>3))load(w,want)},
-    onStateChange:e=>{if(e.data===1){cover("");P.setPlaybackRate(db.rate||1);if(db.cc)captions()}if(e.data===0&&loaded()===cur?.vid)finish()},
+    onStateChange:e=>{if(e.data===1){cover("");P.setPlaybackRate(db.rate||1)}if(e.data===0&&loaded()===cur?.vid)finish()},
     onError:()=>cover(`<div>This video can’t play here.</div><a href="https://youtu.be/${esc(cur?.vid)}" target="_blank" rel="noopener">Open on YouTube</a>`)}});
 }
 function remember(){const v=item();if(!v||loaded()!==v.id||![1,2].includes(state()))return;const t=P.getCurrentTime();if(Math.abs(t-(v.pos||0))<1)return;v.pos=t;v.dur=P.getDuration();v.seen=db.nowAt=Date.now();save()}
@@ -328,7 +328,7 @@ const everything=()=>db.playlists.flatMap(p=>[...p.queue,...p.archive].map(v=>p.
 const keysIn=d=>[...new Set([...d.querySelectorAll(".item[data-v]")].map(r=>r.dataset.p+"|"+r.dataset.v))];
 const open_=o=>$("#side").classList.toggle("open",o);
 const opts=sel=>(pl("inbox")?"":`<option value="inbox">No category</option>`)+db.playlists.map(p=>`<option value="${p.id}" ${p.id===sel?"selected":""}>${p.cat?esc(p.cat)+" › ":""}${esc(p.name)}</option>`).join("");
-const row=({p,v},done,num)=>editing?`<label class="item" data-p="${p.id}" data-v="${v.id}"><input type="checkbox" data-sel ${sel.has(p.id+"|"+v.id)?"checked":""}><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy"><span class="grow t">${esc(v.title)}</span></label>`:`<div class="item" data-p="${p.id}" data-v="${v.id}">${!done&&!num?'<span class="grip" title="Drag to move" aria-hidden="true">⠿</span>':""}${num?`<span class="num">${num}</span>`:""}<img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" data-a="play" loading="lazy"><div class="grow t ${cur?.vid===v.id?"on":""}" data-a="play">${esc(v.title)}${bar(v)}</div><details class="more"><summary aria-label="Video options">⋯</summary><div>${done?`<button data-a="restore">Watch again</button><button data-a="remove">Delete</button>`:`<button data-a="cut">✓ Completed</button><select data-move aria-label="Move to category">${opts(p.id)}</select><button data-a="del">Delete</button>`}</div></details></div>`;
+const row=({p,v},done,num)=>editing?`<label class="item" data-p="${p.id}" data-v="${v.id}"><input type="checkbox" data-sel ${sel.has(p.id+"|"+v.id)?"checked":""}><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy"><span class="grow t">${esc(v.title)}</span></label>`:`<div class="item" data-p="${p.id}" data-v="${v.id}">${!done&&!num?'<span class="grip" title="Drag to move" aria-hidden="true">⠿</span>':""}${num?`<span class="num">${num}</span>`:""}<img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" data-a="play" loading="lazy"><div class="grow t ${cur?.vid===v.id?"on":""}" data-a="play">${esc(v.title)}${bar(v)}</div><details class="more"><summary aria-label="Video options">⋯</summary><div>${done?`<button data-a="restore">Watch again</button><button data-a="remove">Delete</button>`:`<button data-a="cut">✓ Completed</button><select data-move aria-label="Move to category">${opts(p.id)}</select><button data-a="copy">Copy URL</button><button data-a="copy" data-t="1">Copy URL at current time</button><button data-a="del">Delete</button>`}</div></details></div>`;
 const isOpen=k=>(db.open||["all"]).includes(k);
 const menu=(c,id)=>editing?"":`<details class="more"><summary aria-label="${id?"Sub category":"Category"} options">⋯</summary><div data-c="${esc(c)}"><button data-a="order" data-id="${id}" data-d="-1">Move up</button><button data-a="order" data-id="${id}" data-d="1">Move down</button><button data-a="${id?"rename":"rencat"}" data-id="${id}">Rename</button><button data-a="${id?"deltopic":"delcat"}" data-id="${id}">Delete</button></div></details>`;
 const tg=(k,label,n,body,s,m="")=>`<details class="tg" data-k="${esc(k)}" ${s?`data-s="${esc(s)}"`:""} ${isOpen(k)?"open":""}><summary>${editing?`<input type="checkbox" data-grp aria-label="Select group" ${n?"":"disabled"}>`:s?.startsWith("list:")?'<span class="grip" title="Drag to move" aria-hidden="true">⠿</span>':""}<span class="grow cut" title="${label}">${label}</span><span class="mu">${n}</span>${m}</summary><div>${body||`<p class="mu">Nothing here yet.</p>`}</div></details>`;
@@ -532,21 +532,13 @@ addEventListener("keydown",e=>{if(e.key==="Escape")$("#ctx").hidden=true});
 function speed(d){const list=[...$("#rate").options].map(o=>+o.value).sort((a,b)=>a-b),now=list.indexOf(db.rate||1),
   r=list[Math.max(0,Math.min(list.length-1,(now<0?list.indexOf(1):now)+d))];db.rate=r;save();labels();if(ready)P.setPlaybackRate(r);
   const f=$("#flash");f.textContent=r+"×";f.style.left="12px";f.style.right="auto";f.hidden=false;clearTimeout(ft);ft=setTimeout(()=>f.hidden=true,700)}
-/* captions: pick a track in the running player. YouTube often hides auto-generated tracks from this list,
-   so after a CC click that finds none, rebuild the player once with captions forced on. */
-let ccAsked=false,ccForced=null,ccRun=0;
-function captions(){const run=++ccRun;if(!ready||!P.loadModule)return;
-  if(!db.cc){ccAsked=false;ccForced=null;P.setOption("captions","track",{});P.unloadModule("captions");return}
+/* switch captions inside the running player, so the video carries on where it is */
+function captions(){if(!ready||!P.loadModule)return;
+  if(!db.cc){P.setOption("captions","track",{});P.unloadModule("captions");return}
   P.loadModule("captions");let tries=0;
-  (function pick(){if(run!==ccRun||!db.cc||!ready)return;const list=P.getOption?.("captions","tracklist")||[];
-    if(list.length){ccAsked=false;const t=list.find(t=>/^bn/.test(t.languageCode))||list.find(t=>/^en/.test(t.languageCode))||list[0];return P.setOption("captions","track",{languageCode:t.languageCode})}
-    if(![1,2].includes(state()))return; /* not started yet: tried again when it plays */
-    if(++tries<10)return setTimeout(pick,400);
-    if(ccAsked&&ccForced!==loaded()){ccAsked=false;toast("Loading captions from YouTube…");rebuild()}})()}
-/* computer: chapters sits beside the speed menu; phone: inside the arrow group */
-const pc=matchMedia("(pointer:fine) and (min-width:701px)");
-function placeChap(){const b=$("#chapbtn");pc.matches?$("#rate").before(b):$("#xt").prepend(b)}
-pc.addEventListener("change",placeChap);placeChap();
+  (function pick(){if(!db.cc)return;const list=P.getOption?.("captions","tracklist")||[];
+    if(list.length)P.setOption("captions","track",{languageCode:(list.find(t=>/^(bn|en)/.test(t.languageCode))||list[0]).languageCode});
+    else if(++tries<8)setTimeout(pick,300);else toast("This video has no captions.")})()}
 const acts={
   xtra:()=>{const open=$("#xt").classList.toggle("open");$("#xbtn").setAttribute("aria-expanded",open)},
   chaps:()=>{const c=$("#chap");c.open=!c.open;if(c.open){$("#opt").hidden=true;$("#chap .seg.on")?.scrollIntoView?.({block:"nearest"})}},
@@ -575,7 +567,7 @@ const acts={
   delsel:async()=>{const n=sel.size;if(!n||!await sure(`Delete ${n} video${n>1?"s":""}?`))return;
     change(`${n} deleted`,()=>{if(cur&&sel.has(cur.pl+"|"+cur.vid))stop();for(const p of db.playlists){const keep=v=>!sel.has(p.id+"|"+v.id);p.queue=p.queue.filter(keep);p.archive=p.archive.filter(keep)}sel.clear();editing=false})},
   opts:()=>{$("#opt").hidden=!$("#opt").hidden},
-  cc:()=>{db.cc=!db.cc;ccAsked=db.cc;save();labels();captions()},
+  cc:()=>{db.cc=!db.cc;save();labels();captions()},
   menu:()=>open_(),add:()=>{$("#target").value=pl(view)?view:"inbox";render();$("#dlg").showModal();logos()},
   fold:()=>{db.open=[];save();render()},pick:el=>{$("#target").value=el.dataset.id;render()},
   chmove:el=>{const a=db.channels,i=a.indexOf(el.dataset.id),j=i+ +el.dataset.d;if(a[j]){[a[i],a[j]]=[a[j],a[i]];save();render()}},
